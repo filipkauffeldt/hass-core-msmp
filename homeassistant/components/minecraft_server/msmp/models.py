@@ -19,6 +19,7 @@ class MsmpClientResponse:
 class MsmpServerSettings:
     """The `minecraft:serversettings` group contains many endpoints; this class groups those together."""
 
+    player_idle_timeout: MsmpPlayerIdleTimeout
     game_mode: MsmpGameMode
 
 
@@ -67,3 +68,15 @@ class MsmpGameMode:
     def from_result(cls, result: str) -> Self:
         """Build the game mode from the method's result."""
         return cls(game_mode=result)
+
+
+@dataclass
+class MsmpPlayerIdleTimeout:
+    """The game mode of the server, as returned by `minecraft:serversettings/player_idle_timeout`."""
+
+    player_idle_timeout: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the game mode from the method's result."""
+        return cls(player_idle_timeout=result)

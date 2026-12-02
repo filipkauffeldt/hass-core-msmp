@@ -23,8 +23,10 @@ KEY_MAP_NAME = "map_name"
 KEY_PLAYERS_MAX = "players_max"
 KEY_PLAYERS_ONLINE = "players_online"
 KEY_PROTOCOL_VERSION = "protocol_version"
-KEY_MSMP_GAME_MODE = "msmp_game_mode"
 KEY_VERSION = "version"
+
+KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
+KEY_MSMP_GAME_MODE = "msmp_game_mode"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -56,6 +58,17 @@ def get_extra_state_attributes_players_list(
 
 
 SENSOR_DESCRIPTIONS = [
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
+        translation_key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
+        value_fn=lambda data: (
+            data.management.server_settings.player_idle_timeout.player_idle_timeout
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_GAME_MODE,
         translation_key=KEY_MSMP_GAME_MODE,

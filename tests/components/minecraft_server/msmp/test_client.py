@@ -17,6 +17,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
 from homeassistant.components.minecraft_server.msmp.models import (
     MsmpGameMode,
     MsmpPlayer,
+    MsmpPlayerIdleTimeout,
     MsmpServerStatus,
 )
 
@@ -338,3 +339,17 @@ async def test_get_server_status_raises_request_error_when_result_is_malformed(
 
     with pytest.raises(MsmpRequestError, match="Unexpected server status response"):
         await asyncio.wait_for(status_call, timeout=1)
+
+
+async def test_get_player_idle_timeout(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the player_idle_timeout endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_player_idle_timeout())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], 60)
+
+    assert await asyncio.wait_for(call, timeout=1) == MsmpPlayerIdleTimeout(60)
