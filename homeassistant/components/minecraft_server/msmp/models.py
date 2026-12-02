@@ -14,6 +14,7 @@ class MsmpClientResponse:
 
     server_status: MsmpServerStatus
     server_settings: MsmpServerSettings
+    game_rules: MsmpGameRules | None = None
 
 
 @dataclass
@@ -33,6 +34,32 @@ class MsmpServerSettings:
     hide_online_players: MsmpHideOnlinePlayers | None = None
     status_replies: MsmpStatusReplies | None = None
     entity_broadcast_range: MsmpEntityBroadcastRange | None = None
+
+
+@dataclass
+class MsmpGameRule:
+    """A typed game rule returned by `minecraft:gamerules`."""
+
+    type: str
+    key: str
+    value: bool | int
+
+    @classmethod
+    def from_result(cls, result: dict[str, Any]) -> Self:
+        """Build a game rule from its JSON representation."""
+        return cls(type=result["type"], key=result["key"], value=result["value"])
+
+
+@dataclass
+class MsmpGameRules:
+    """All game rules returned by `minecraft:gamerules`."""
+
+    rules: list[MsmpGameRule]
+
+    @classmethod
+    def from_result(cls, result: list[dict[str, Any]]) -> Self:
+        """Build game rules from the endpoint result."""
+        return cls(rules=[MsmpGameRule.from_result(rule) for rule in result])
 
 
 @dataclass

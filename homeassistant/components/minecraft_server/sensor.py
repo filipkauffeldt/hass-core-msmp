@@ -21,6 +21,7 @@ from .entity import MinecraftServerEntity, MinecraftServerManagementEntity
 from .msmp.models import MsmpClientResponse
 
 ATTR_PLAYERS_LIST = "players_list"
+ATTR_GAME_RULES = "game_rules"
 
 KEY_EDITION = "edition"
 KEY_GAME_MODE = "game_mode"
@@ -43,6 +44,7 @@ KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL = "operator_user_permission_level"
 KEY_MSMP_HIDE_ONLINE_PLAYERS = "hide_online_players"
 KEY_MSMP_STATUS_REPLIES = "status_replies"
 KEY_MSMP_ENTITY_BROADCAST_RANGE = "entity_broadcast_range"
+KEY_GAME_RULES = "game_rules"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -80,7 +82,32 @@ def get_extra_state_attributes_players_list(
     return extra_state_attributes
 
 
+def get_extra_state_attributes_game_rules(
+    data: MinecraftServerData,
+) -> dict[str, dict[str, bool | int]]:
+    """Return game rules as extra state attributes, if available."""
+    if data.management is None or data.management.game_rules is None:
+        return {}
+
+    return {
+        ATTR_GAME_RULES: {
+            rule.key: rule.value for rule in data.management.game_rules.rules
+        }
+    }
+
+
 SENSOR_DESCRIPTIONS = [
+    MinecraftServerSensorEntityDescription(
+        key=KEY_GAME_RULES,
+        translation_key=KEY_GAME_RULES,
+        value_fn=lambda data: (
+            len(data.management.game_rules.rules)
+            if data.management is not None and data.management.game_rules is not None
+            else None
+        ),
+        attributes_fn=get_extra_state_attributes_game_rules,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
         translation_key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,

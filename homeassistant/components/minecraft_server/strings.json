@@ -66,6 +66,9 @@
       "game_mode": {
         "name": "Game mode"
       },
+      "game_rules": {
+        "name": "Game rules"
+      },
       "hide_online_players": {
         "name": "Hide online players"
       },

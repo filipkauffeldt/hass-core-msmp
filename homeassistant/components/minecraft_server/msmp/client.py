@@ -15,6 +15,7 @@ from .models import (
     MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
+    MsmpGameRules,
     MsmpHideOnlinePlayers,
     MsmpOperatorUserPermissionLevel,
     MsmpPlayerIdleTimeout,
@@ -76,6 +77,17 @@ class MsmpClient:
         except (KeyError, TypeError) as err:
             raise MsmpRequestError(
                 f"Unexpected server status response: {result!r}"
+            ) from err
+
+    async def get_game_rules(self) -> MsmpGameRules:
+        """Return the server's game rules."""
+        result = await self.call("minecraft:gamerules")
+
+        try:
+            return MsmpGameRules.from_result(result)
+        except (KeyError, TypeError) as err:
+            raise MsmpRequestError(
+                f"Unexpected game rules response: {result!r}"
             ) from err
 
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
@@ -175,6 +187,7 @@ class MsmpClient:
         """
         return MsmpClientResponse(
             server_status=await self.get_server_status(),
+            game_rules=await self.get_game_rules(),
             server_settings=MsmpServerSettings(
                 player_idle_timeout=await self.get_player_idle_timeout(),
                 allow_flight=await self.get_allow_flight(),
