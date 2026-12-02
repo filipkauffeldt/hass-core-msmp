@@ -14,6 +14,7 @@ from .models import (
     MsmpClientResponse,
     MsmpForceGameMode,
     MsmpGameMode,
+    MsmpOperatorUserPermissionLevel,
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
@@ -136,6 +137,16 @@ class MsmpClient:
 
         return MsmpStatusHeartbeatInterval.from_result(result)
 
+    async def get_operator_user_permission_level(
+        self,
+    ) -> MsmpOperatorUserPermissionLevel:
+        """Return the permission level assigned to server operators."""
+        result = await self.call(
+            "minecraft:serversettings/operator_user_permission_level"
+        )
+
+        return MsmpOperatorUserPermissionLevel.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -153,6 +164,7 @@ class MsmpClient:
                 simulation_distance=await self.get_simulation_distance(),
                 accept_transfers=await self.get_accept_transfers(),
                 status_heartbeat_interval=await self.get_status_heartbeat_interval(),
+                operator_user_permission_level=await self.get_operator_user_permission_level(),
             ),
         )
 

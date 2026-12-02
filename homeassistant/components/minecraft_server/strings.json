@@ -75,6 +75,9 @@
       "msmp_protocol_version": {
         "name": "MSMP Protocol version"
       },
+      "operator_user_permission_level": {
+        "name": "Operator user permission level"
+      },
       "player_idle_timeout": {
         "name": "Player idle timeout"
       },
