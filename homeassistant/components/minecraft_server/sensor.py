@@ -115,7 +115,6 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
-        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_VERSION,

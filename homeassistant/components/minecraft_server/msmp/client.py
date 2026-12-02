@@ -70,20 +70,6 @@ class MsmpClient:
                 f"Unexpected server status response: {result!r}"
             ) from err
 
-    async def get_game_mode(self) -> MsmpGameMode:
-        """Return the game mode.
-
-        Raises MsmpRequestError if the server's answer is not a valid game mode.
-        """
-        result = await self.call("minecraft:serversettings/game_mode")
-
-        try:
-            return MsmpGameMode.from_result(result)
-        except (KeyError, TypeError) as err:
-            raise MsmpRequestError(
-                f"Unexpected server game mode response: {result!r}"
-            ) from err
-
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
         """Return the number of seconds a player can be inactive before being kicked."""
         result = await self.call("minecraft:serversettings/player_idle_timeout")
@@ -107,6 +93,20 @@ class MsmpClient:
         result = await self.call("minecraft:serversettings/force_game_mode")
 
         return MsmpForceGameMode.from_result(result)
+
+    async def get_game_mode(self) -> MsmpGameMode:
+        """Return the game mode.
+
+        Raises MsmpRequestError if the server's answer is not a valid game mode.
+        """
+        result = await self.call("minecraft:serversettings/game_mode")
+
+        try:
+            return MsmpGameMode.from_result(result)
+        except (KeyError, TypeError) as err:
+            raise MsmpRequestError(
+                f"Unexpected server game mode response: {result!r}"
+            ) from err
 
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
