@@ -3,7 +3,13 @@
 import pytest
 
 from homeassistant.components.minecraft_server.api import MinecraftServerType
-from homeassistant.components.minecraft_server.const import DOMAIN
+from homeassistant.components.minecraft_server.const import (
+    CONF_MANAGEMENT_HOST,
+    CONF_MANAGEMENT_PORT,
+    CONF_MANAGEMENT_SECRET,
+    CONF_MANAGEMENT_TLS,
+    DOMAIN,
+)
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 
 from .const import TEST_ADDRESS, TEST_CONFIG_ENTRY_ID
@@ -22,6 +28,26 @@ def java_mock_config_entry() -> MockConfigEntry:
         data={
             CONF_ADDRESS: TEST_ADDRESS,
             CONF_TYPE: MinecraftServerType.JAVA_EDITION,
+        },
+        version=3,
+    )
+
+
+@pytest.fixture
+def java_msmp_mock_config_entry() -> MockConfigEntry:
+    """Create Java Edition mock config entry."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=None,
+        entry_id=TEST_CONFIG_ENTRY_ID,
+        title=TEST_ADDRESS,
+        data={
+            CONF_ADDRESS: TEST_ADDRESS,
+            CONF_TYPE: MinecraftServerType.JAVA_EDITION,
+            CONF_MANAGEMENT_HOST: "localhost",
+            CONF_MANAGEMENT_PORT: 25585,
+            CONF_MANAGEMENT_SECRET: "secret",
+            CONF_MANAGEMENT_TLS: False,
         },
         version=3,
     )
