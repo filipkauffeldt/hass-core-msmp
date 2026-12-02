@@ -69,6 +69,9 @@
       "msmp_protocol_version": {
         "name": "MSMP Protocol version"
       },
+      "player_idle_timeout": {
+        "name": "Player idle timeout"
+      },
       "players_max": {
         "name": "Players max"
       },

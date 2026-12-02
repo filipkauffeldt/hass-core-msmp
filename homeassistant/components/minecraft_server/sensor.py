@@ -28,8 +28,10 @@ KEY_MAP_NAME = "map_name"
 KEY_PLAYERS_MAX = "players_max"
 KEY_PLAYERS_ONLINE = "players_online"
 KEY_PROTOCOL_VERSION = "protocol_version"
-KEY_MSMP_GAME_MODE = "msmp_game_mode"
 KEY_VERSION = "version"
+
+KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
+KEY_MSMP_GAME_MODE = "msmp_game_mode"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"

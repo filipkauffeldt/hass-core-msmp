@@ -11,6 +11,7 @@ from .exceptions import MsmpRequestError
 from .models import (
     MsmpClientResponse,
     MsmpGameMode,
+    MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
 )
@@ -80,6 +81,12 @@ class MsmpClient:
                 f"Unexpected server game mode response: {result!r}"
             ) from err
 
+    async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
+        """Return the number of seconds a player can be inactive before being kicked."""
+        result = await self.call("minecraft:serversettings/player_idle_timeout")
+
+        return MsmpPlayerIdleTimeout.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -87,7 +94,10 @@ class MsmpClient:
         """
         return MsmpClientResponse(
             server_status=await self.get_server_status(),
-            server_settings=MsmpServerSettings(game_mode=await self.get_game_mode()),
+            server_settings=MsmpServerSettings(
+                player_idle_timeout=await self.get_player_idle_timeout(),
+                game_mode=await self.get_game_mode(),
+            ),
         )
 
     async def close(self) -> None:
