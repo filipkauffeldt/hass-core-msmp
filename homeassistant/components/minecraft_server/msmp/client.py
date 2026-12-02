@@ -22,6 +22,7 @@ from .models import (
     MsmpSimulationDistance,
     MsmpSpawnProtectionRadius,
     MsmpStatusHeartbeatInterval,
+    MsmpStatusReplies,
     MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
@@ -154,6 +155,12 @@ class MsmpClient:
 
         return MsmpHideOnlinePlayers.from_result(result)
 
+    async def get_status_replies(self) -> MsmpStatusReplies:
+        """Return whether the server responds to status requests."""
+        result = await self.call("minecraft:serversettings/status_replies")
+
+        return MsmpStatusReplies.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -173,6 +180,7 @@ class MsmpClient:
                 status_heartbeat_interval=await self.get_status_heartbeat_interval(),
                 operator_user_permission_level=await self.get_operator_user_permission_level(),
                 hide_online_players=await self.get_hide_online_players(),
+                status_replies=await self.get_status_replies(),
             ),
         )
 

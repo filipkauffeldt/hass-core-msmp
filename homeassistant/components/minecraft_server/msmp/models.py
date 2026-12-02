@@ -30,6 +30,7 @@ class MsmpServerSettings:
     status_heartbeat_interval: MsmpStatusHeartbeatInterval
     operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
     hide_online_players: MsmpHideOnlinePlayers | None = None
+    status_replies: MsmpStatusReplies | None = None
 
 
 @dataclass
@@ -197,3 +198,15 @@ class MsmpHideOnlinePlayers:
     def from_result(cls, result: bool) -> Self:
         """Build the hide online players setting from the method's result."""
         return cls(hide_online_players=result)
+
+
+@dataclass
+class MsmpStatusReplies:
+    """Whether the server responds to status requests, as returned by `minecraft:serversettings/status_replies`."""
+
+    status_replies: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the status replies setting from the method's result."""
+        return cls(status_replies=result)
