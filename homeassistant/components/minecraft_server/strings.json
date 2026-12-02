@@ -45,6 +45,9 @@
       }
     },
     "sensor": {
+      "allow_flight": {
+        "name": "Flight allowed"
+      },
       "edition": {
         "name": "Edition"
       },
