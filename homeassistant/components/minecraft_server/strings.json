@@ -45,6 +45,9 @@
       }
     },
     "sensor": {
+      "accept_transfers": {
+        "name": "Accepts transfers"
+      },
       "allow_flight": {
         "name": "Flight allowed"
       },

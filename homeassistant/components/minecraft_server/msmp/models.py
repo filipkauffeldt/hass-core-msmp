@@ -26,6 +26,7 @@ class MsmpServerSettings:
     game_mode: MsmpGameMode
     view_distance: MsmpViewDistance
     simulation_distance: MsmpSimulationDistance
+    accept_transfers: MsmpAcceptTransfers
 
 
 @dataclass
@@ -145,3 +146,15 @@ class MsmpSimulationDistance:
     def from_result(cls, result: int) -> Self:
         """Build the simulation distance from the method's result."""
         return cls(distance=result)
+
+
+@dataclass
+class MsmpAcceptTransfers:
+    """Whether the server accepts players to transfer from other servers, as returned by `minecraft:serversettings/accept_transfers`."""
+
+    accept_transfers: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the accept_transfers from the method's result."""
+        return cls(accept_transfers=result)
