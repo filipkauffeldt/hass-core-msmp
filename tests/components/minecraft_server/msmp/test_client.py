@@ -21,6 +21,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpPlayer,
     MsmpPlayerIdleTimeout,
     MsmpServerStatus,
+    MsmpSpawnProtectionRadius,
 )
 
 from .test_ws_connection import FakeWs
@@ -407,3 +408,17 @@ async def test_get_allow_flight(
     await fake_ws.send_from_server(request["id"], True)
 
     assert await asyncio.wait_for(call, timeout=1) == MsmpAllowFlight(True)
+
+
+async def test_get_spawn_protection_radius(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the spawn_protection_radius endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_spawn_protection_radius())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], 16)
+
+    assert await asyncio.wait_for(call, timeout=1) == MsmpSpawnProtectionRadius(16)

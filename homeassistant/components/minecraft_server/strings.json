@@ -84,6 +84,9 @@
       "protocol_version": {
         "name": "Protocol version"
       },
+      "spawn_protection_radius": {
+        "name": "Spawn protection radius"
+      },
       "version": {
         "name": "Version"
       }

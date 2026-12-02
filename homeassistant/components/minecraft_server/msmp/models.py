@@ -22,6 +22,7 @@ class MsmpServerSettings:
 
     player_idle_timeout: MsmpPlayerIdleTimeout
     allow_flight: MsmpAllowFlight
+    spawn_protection_radius: MsmpSpawnProtectionRadius
     game_mode: MsmpGameMode
 
 
@@ -92,7 +93,7 @@ class MsmpPlayerIdleTimeout:
 
     @classmethod
     def from_result(cls, result: int) -> Self:
-        """Build the game mode from the method's result."""
+        """Build the player idle timeout from the method's result."""
         return cls(player_idle_timeout=result)
 
 
@@ -104,5 +105,17 @@ class MsmpAllowFlight:
 
     @classmethod
     def from_result(cls, result: bool) -> Self:
-        """Build the game mode from the method's result."""
+        """Build the allow_flight from the method's result."""
         return cls(allow_flight=result)
+
+
+@dataclass
+class MsmpSpawnProtectionRadius:
+    """The spawn protection radius in number of blocks, as returned by `minecraft:serversettings/spawn_protection_radius`."""
+
+    radius: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the MOTD from the method's result."""
+        return cls(radius=result)
