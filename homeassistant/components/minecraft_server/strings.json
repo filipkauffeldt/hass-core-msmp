@@ -105,6 +105,9 @@
       "status_heartbeat_interval": {
         "name": "Status heartbeat interval"
       },
+      "status_replies": {
+        "name": "Status replies"
+      },
       "version": {
         "name": "Version"
       },

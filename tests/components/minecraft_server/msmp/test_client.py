@@ -28,6 +28,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpSimulationDistance,
     MsmpSpawnProtectionRadius,
     MsmpStatusHeartbeatInterval,
+    MsmpStatusReplies,
     MsmpViewDistance,
 )
 
@@ -532,3 +533,18 @@ async def test_get_hide_online_players(
 
     assert request["method"] == "minecraft:serversettings/hide_online_players"
     assert await asyncio.wait_for(call, timeout=1) == MsmpHideOnlinePlayers(True)
+
+
+async def test_get_status_replies(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the status_replies endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_status_replies())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], True)
+
+    assert request["method"] == "minecraft:serversettings/status_replies"
+    assert await asyncio.wait_for(call, timeout=1) == MsmpStatusReplies(True)
