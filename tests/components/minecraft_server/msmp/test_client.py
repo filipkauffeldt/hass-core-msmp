@@ -17,6 +17,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
 from homeassistant.components.minecraft_server.msmp.models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
+    MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
     MsmpGameModeName,
@@ -548,3 +549,18 @@ async def test_get_status_replies(
 
     assert request["method"] == "minecraft:serversettings/status_replies"
     assert await asyncio.wait_for(call, timeout=1) == MsmpStatusReplies(True)
+
+
+async def test_get_entity_broadcast_range(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the entity_broadcast_range endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_entity_broadcast_range())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], 100)
+
+    assert request["method"] == "minecraft:serversettings/entity_broadcast_range"
+    assert await asyncio.wait_for(call, timeout=1) == MsmpEntityBroadcastRange(100)

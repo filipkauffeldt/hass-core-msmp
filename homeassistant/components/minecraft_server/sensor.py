@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any, override
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
-from homeassistant.const import CONF_TYPE, EntityCategory, UnitOfTime
+from homeassistant.const import CONF_TYPE, PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -42,6 +42,7 @@ KEY_MSMP_STATUS_HEARTBEAT_INTERVAL = "status_heartbeat_interval"
 KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL = "operator_user_permission_level"
 KEY_MSMP_HIDE_ONLINE_PLAYERS = "hide_online_players"
 KEY_MSMP_STATUS_REPLIES = "status_replies"
+KEY_MSMP_ENTITY_BROADCAST_RANGE = "entity_broadcast_range"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -217,6 +218,21 @@ SENSOR_DESCRIPTIONS = [
             if (
                 data.management is not None
                 and data.management.server_settings.status_replies is not None
+            )
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
+        translation_key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
+        native_unit_of_measurement=PERCENTAGE,
+        value_fn=lambda data: (
+            data.management.server_settings.entity_broadcast_range.percentage
+            if (
+                data.management is not None
+                and data.management.server_settings.entity_broadcast_range is not None
             )
             else None
         ),
