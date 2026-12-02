@@ -16,6 +16,7 @@ from .models import (
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
+    MsmpSimulationDistance,
     MsmpSpawnProtectionRadius,
     MsmpViewDistance,
 )
@@ -115,6 +116,12 @@ class MsmpClient:
 
         return MsmpViewDistance.from_result(result)
 
+    async def get_simulation_distance(self) -> MsmpSimulationDistance:
+        """Return server's simulation distance in chunks."""
+        result = await self.call("minecraft:serversettings/simulation_distance")
+
+        return MsmpSimulationDistance.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -129,6 +136,7 @@ class MsmpClient:
                 force_game_mode=await self.get_force_game_mode(),
                 game_mode=await self.get_game_mode(),
                 view_distance=await self.get_view_distance(),
+                simulation_distance=await self.get_simulation_distance(),
             ),
         )
 

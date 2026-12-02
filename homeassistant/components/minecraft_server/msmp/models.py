@@ -26,6 +26,7 @@ class MsmpServerSettings:
     force_game_mode: MsmpForceGameMode
     game_mode: MsmpGameMode
     view_distance: MsmpViewDistance
+    simulation_distance: MsmpSimulationDistance
 
 
 @dataclass
@@ -144,4 +145,16 @@ class MsmpViewDistance:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the view distance from the method's result."""
+        return cls(distance=result)
+
+
+@dataclass
+class MsmpSimulationDistance:
+    """The simulation distance in number of chunks, as returned by `minecraft:serversettings/simulation_distance`."""
+
+    distance: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the simulation distance from the method's result."""
         return cls(distance=result)

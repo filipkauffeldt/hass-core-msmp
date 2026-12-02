@@ -87,6 +87,9 @@
       "protocol_version": {
         "name": "Protocol version"
       },
+      "simulation_distance": {
+        "name": "Simulation distance (chunks)"
+      },
       "spawn_protection_radius": {
         "name": "Spawn protection radius"
       },
