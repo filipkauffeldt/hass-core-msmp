@@ -25,6 +25,7 @@ class MsmpServerSettings:
     spawn_protection_radius: MsmpSpawnProtectionRadius
     force_game_mode: MsmpForceGameMode
     game_mode: MsmpGameMode
+    view_distance: MsmpViewDistance
 
 
 @dataclass
@@ -132,3 +133,15 @@ class MsmpForceGameMode:
     def from_result(cls, result: bool) -> Self:
         """Build the force_game_mode from the method's result."""
         return cls(force=result)
+
+
+@dataclass
+class MsmpViewDistance:
+    """The view distance in number of chunks, as returned by `minecraft:serversettings/view_distance`."""
+
+    distance: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the view distance from the method's result."""
+        return cls(distance=result)

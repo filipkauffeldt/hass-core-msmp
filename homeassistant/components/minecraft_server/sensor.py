@@ -35,6 +35,7 @@ KEY_MSMP_ALLOW_FLIGHT = "allow_flight"
 KEY_MSMP_SPAWN_PROTECTION_RADIUS = "spawn_protection_radius"
 KEY_MSMP_FORCE_GAME_MODE = "force_game_mode"
 KEY_MSMP_GAME_MODE = "msmp_game_mode"
+KEY_MSMP_VIEW_DISTANCE = "view_distance"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -122,6 +123,17 @@ SENSOR_DESCRIPTIONS = [
         translation_key=KEY_MSMP_GAME_MODE,
         value_fn=lambda data: (
             data.management.server_settings.game_mode.game_mode
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_VIEW_DISTANCE,
+        translation_key=KEY_MSMP_VIEW_DISTANCE,
+        value_fn=lambda data: (
+            data.management.server_settings.view_distance.distance
             if data.management is not None
             else None
         ),

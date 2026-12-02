@@ -92,6 +92,9 @@
       },
       "version": {
         "name": "Version"
+      },
+      "view_distance": {
+        "name": "Viewing distance (chunks)"
       }
     }
   }

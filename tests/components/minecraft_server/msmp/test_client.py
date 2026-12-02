@@ -23,6 +23,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpPlayerIdleTimeout,
     MsmpServerStatus,
     MsmpSpawnProtectionRadius,
+    MsmpViewDistance,
 )
 
 from .test_ws_connection import FakeWs
@@ -437,3 +438,17 @@ async def test_get_force_game_mode(
     await fake_ws.send_from_server(request["id"], False)
 
     assert await asyncio.wait_for(call, timeout=1) == MsmpForceGameMode(False)
+
+
+async def test_get_view_distance(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the view_distance endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_view_distance())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], 12)
+
+    assert await asyncio.wait_for(call, timeout=1) == MsmpViewDistance(12)
