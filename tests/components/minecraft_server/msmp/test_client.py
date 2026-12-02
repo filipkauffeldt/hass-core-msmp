@@ -20,6 +20,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpForceGameMode,
     MsmpGameMode,
     MsmpGameModeName,
+    MsmpHideOnlinePlayers,
     MsmpOperatorUserPermissionLevel,
     MsmpPlayer,
     MsmpPlayerIdleTimeout,
@@ -516,3 +517,18 @@ async def test_get_operator_user_permission_level(
         request["method"] == "minecraft:serversettings/operator_user_permission_level"
     )
     assert await asyncio.wait_for(call, timeout=1) == MsmpOperatorUserPermissionLevel(4)
+
+
+async def test_get_hide_online_players(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the hide_online_players endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_hide_online_players())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], True)
+
+    assert request["method"] == "minecraft:serversettings/hide_online_players"
+    assert await asyncio.wait_for(call, timeout=1) == MsmpHideOnlinePlayers(True)
