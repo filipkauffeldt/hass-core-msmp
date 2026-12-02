@@ -9,6 +9,7 @@ import aiohttp
 
 from .exceptions import MsmpRequestError
 from .models import (
+    MsmpAcceptTransfers,
     MsmpAllowFlight,
     MsmpClientResponse,
     MsmpForceGameMode,
@@ -122,6 +123,12 @@ class MsmpClient:
 
         return MsmpSimulationDistance.from_result(result)
 
+    async def get_accept_transfers(self) -> MsmpAcceptTransfers:
+        """Return server's simulation distance in chunks."""
+        result = await self.call("minecraft:serversettings/accept_transfers")
+
+        return MsmpAcceptTransfers.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -137,6 +144,7 @@ class MsmpClient:
                 game_mode=await self.get_game_mode(),
                 view_distance=await self.get_view_distance(),
                 simulation_distance=await self.get_simulation_distance(),
+                accept_transfers=await self.get_accept_transfers(),
             ),
         )
 
