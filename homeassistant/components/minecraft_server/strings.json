@@ -51,6 +51,9 @@
       "edition": {
         "name": "Edition"
       },
+      "force_game_mode": {
+        "name": "Force game mode"
+      },
       "game_mode": {
         "name": "Game mode"
       },

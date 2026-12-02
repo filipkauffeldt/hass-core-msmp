@@ -11,6 +11,7 @@ from .exceptions import MsmpRequestError
 from .models import (
     MsmpAllowFlight,
     MsmpClientResponse,
+    MsmpForceGameMode,
     MsmpGameMode,
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
@@ -101,6 +102,12 @@ class MsmpClient:
 
         return MsmpSpawnProtectionRadius.from_result(result)
 
+    async def get_force_game_mode(self) -> MsmpForceGameMode:
+        """Return whether players are forced to use the server's default game mode."""
+        result = await self.call("minecraft:serversettings/force_game_mode")
+
+        return MsmpForceGameMode.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -112,6 +119,7 @@ class MsmpClient:
                 player_idle_timeout=await self.get_player_idle_timeout(),
                 allow_flight=await self.get_allow_flight(),
                 spawn_protection_radius=await self.get_spawn_protection_radius(),
+                force_game_mode=await self.get_force_game_mode(),
                 game_mode=await self.get_game_mode(),
             ),
         )
