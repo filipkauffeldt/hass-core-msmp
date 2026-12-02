@@ -17,6 +17,7 @@ from .models import (
     MsmpServerSettings,
     MsmpServerStatus,
     MsmpSpawnProtectionRadius,
+    MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
 
@@ -108,6 +109,12 @@ class MsmpClient:
                 f"Unexpected server game mode response: {result!r}"
             ) from err
 
+    async def get_view_distance(self) -> MsmpViewDistance:
+        """Return server's view distance in chunks."""
+        result = await self.call("minecraft:serversettings/view_distance")
+
+        return MsmpViewDistance.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -121,6 +128,7 @@ class MsmpClient:
                 spawn_protection_radius=await self.get_spawn_protection_radius(),
                 force_game_mode=await self.get_force_game_mode(),
                 game_mode=await self.get_game_mode(),
+                view_distance=await self.get_view_distance(),
             ),
         )
 
