@@ -19,6 +19,7 @@ from .models import (
     MsmpServerStatus,
     MsmpSimulationDistance,
     MsmpSpawnProtectionRadius,
+    MsmpStatusHeartbeatInterval,
     MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
@@ -129,6 +130,12 @@ class MsmpClient:
 
         return MsmpAcceptTransfers.from_result(result)
 
+    async def get_status_heartbeat_interval(self) -> MsmpStatusHeartbeatInterval:
+        """Return the status heartbeat interval in seconds."""
+        result = await self.call("minecraft:serversettings/status_heartbeat_interval")
+
+        return MsmpStatusHeartbeatInterval.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -145,6 +152,7 @@ class MsmpClient:
                 view_distance=await self.get_view_distance(),
                 simulation_distance=await self.get_simulation_distance(),
                 accept_transfers=await self.get_accept_transfers(),
+                status_heartbeat_interval=await self.get_status_heartbeat_interval(),
             ),
         )
 

@@ -38,6 +38,7 @@ KEY_MSMP_GAME_MODE = "msmp_game_mode"
 KEY_MSMP_VIEW_DISTANCE = "view_distance"
 KEY_MSMP_SIMULATION_DISTANCE = "simulation_distance"
 KEY_MSMP_ACCEPT_TRANSFERS = "accept_transfers"
+KEY_MSMP_STATUS_HEARTBEAT_INTERVAL = "status_heartbeat_interval"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -158,6 +159,18 @@ SENSOR_DESCRIPTIONS = [
         translation_key=KEY_MSMP_ACCEPT_TRANSFERS,
         value_fn=lambda data: (
             data.management.server_settings.accept_transfers.accept_transfers
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
+        translation_key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        value_fn=lambda data: (
+            data.management.server_settings.status_heartbeat_interval.interval
             if data.management is not None
             else None
         ),

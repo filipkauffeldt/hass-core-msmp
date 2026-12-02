@@ -28,6 +28,7 @@ class MsmpServerSettings:
     view_distance: MsmpViewDistance
     simulation_distance: MsmpSimulationDistance
     accept_transfers: MsmpAcceptTransfers
+    status_heartbeat_interval: MsmpStatusHeartbeatInterval
 
 
 @dataclass
@@ -171,3 +172,15 @@ class MsmpAcceptTransfers:
     def from_result(cls, result: bool) -> Self:
         """Build the accept_transfers from the method's result."""
         return cls(accept_transfers=result)
+
+
+@dataclass
+class MsmpStatusHeartbeatInterval:
+    """The status heartbeat interval in seconds, as returned by `minecraft:serversettings/status_heartbeat_interval`."""
+
+    interval: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the status heartbeat interval from the method's result."""
+        return cls(interval=result)
