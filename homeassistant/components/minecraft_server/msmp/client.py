@@ -12,6 +12,7 @@ from .models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
     MsmpClientResponse,
+    MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
     MsmpHideOnlinePlayers,
@@ -161,6 +162,12 @@ class MsmpClient:
 
         return MsmpStatusReplies.from_result(result)
 
+    async def get_entity_broadcast_range(self) -> MsmpEntityBroadcastRange:
+        """Return the entity broadcast range percentage."""
+        result = await self.call("minecraft:serversettings/entity_broadcast_range")
+
+        return MsmpEntityBroadcastRange.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -181,6 +188,7 @@ class MsmpClient:
                 operator_user_permission_level=await self.get_operator_user_permission_level(),
                 hide_online_players=await self.get_hide_online_players(),
                 status_replies=await self.get_status_replies(),
+                entity_broadcast_range=await self.get_entity_broadcast_range(),
             ),
         )
 

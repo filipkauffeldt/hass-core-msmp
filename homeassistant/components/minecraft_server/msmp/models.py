@@ -31,6 +31,7 @@ class MsmpServerSettings:
     operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
     hide_online_players: MsmpHideOnlinePlayers | None = None
     status_replies: MsmpStatusReplies | None = None
+    entity_broadcast_range: MsmpEntityBroadcastRange | None = None
 
 
 @dataclass
@@ -210,3 +211,15 @@ class MsmpStatusReplies:
     def from_result(cls, result: bool) -> Self:
         """Build the status replies setting from the method's result."""
         return cls(status_replies=result)
+
+
+@dataclass
+class MsmpEntityBroadcastRange:
+    """The entity broadcast range percentage, as returned by `minecraft:serversettings/entity_broadcast_range`."""
+
+    percentage: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the entity broadcast range from the method's result."""
+        return cls(percentage=result)

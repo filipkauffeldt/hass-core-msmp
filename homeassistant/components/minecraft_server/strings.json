@@ -54,6 +54,9 @@
       "edition": {
         "name": "Edition"
       },
+      "entity_broadcast_range": {
+        "name": "Entity broadcast range"
+      },
       "force_game_mode": {
         "name": "Force game mode"
       },
