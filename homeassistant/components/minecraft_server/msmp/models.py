@@ -29,6 +29,7 @@ class MsmpServerSettings:
     accept_transfers: MsmpAcceptTransfers
     status_heartbeat_interval: MsmpStatusHeartbeatInterval
     operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
+    hide_online_players: MsmpHideOnlinePlayers | None = None
 
 
 @dataclass
@@ -184,3 +185,15 @@ class MsmpOperatorUserPermissionLevel:
     def from_result(cls, result: int) -> Self:
         """Build the operator user permission level from the method's result."""
         return cls(level=result)
+
+
+@dataclass
+class MsmpHideOnlinePlayers:
+    """Whether online players are hidden in the server status, as returned by `minecraft:serversettings/hide_online_players`."""
+
+    hide_online_players: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the hide online players setting from the method's result."""
+        return cls(hide_online_players=result)

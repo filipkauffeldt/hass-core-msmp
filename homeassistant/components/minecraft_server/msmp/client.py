@@ -14,6 +14,7 @@ from .models import (
     MsmpClientResponse,
     MsmpForceGameMode,
     MsmpGameMode,
+    MsmpHideOnlinePlayers,
     MsmpOperatorUserPermissionLevel,
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
@@ -147,6 +148,12 @@ class MsmpClient:
 
         return MsmpOperatorUserPermissionLevel.from_result(result)
 
+    async def get_hide_online_players(self) -> MsmpHideOnlinePlayers:
+        """Return whether online players are hidden in the server status."""
+        result = await self.call("minecraft:serversettings/hide_online_players")
+
+        return MsmpHideOnlinePlayers.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -165,6 +172,7 @@ class MsmpClient:
                 accept_transfers=await self.get_accept_transfers(),
                 status_heartbeat_interval=await self.get_status_heartbeat_interval(),
                 operator_user_permission_level=await self.get_operator_user_permission_level(),
+                hide_online_players=await self.get_hide_online_players(),
             ),
         )
 
