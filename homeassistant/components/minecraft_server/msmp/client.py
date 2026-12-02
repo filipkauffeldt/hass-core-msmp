@@ -9,6 +9,7 @@ import aiohttp
 
 from .exceptions import MsmpRequestError
 from .models import (
+    MsmpAllowFlight,
     MsmpClientResponse,
     MsmpGameMode,
     MsmpPlayerIdleTimeout,
@@ -87,6 +88,12 @@ class MsmpClient:
 
         return MsmpPlayerIdleTimeout.from_result(result)
 
+    async def get_allow_flight(self) -> MsmpAllowFlight:
+        """Return whether players are allowed to fly in survival."""
+        result = await self.call("minecraft:serversettings/allow_flight")
+
+        return MsmpAllowFlight.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -96,6 +103,7 @@ class MsmpClient:
             server_status=await self.get_server_status(),
             server_settings=MsmpServerSettings(
                 player_idle_timeout=await self.get_player_idle_timeout(),
+                allow_flight=await self.get_allow_flight(),
                 game_mode=await self.get_game_mode(),
             ),
         )

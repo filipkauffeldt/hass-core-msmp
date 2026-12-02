@@ -20,8 +20,9 @@ class MsmpClientResponse:
 class MsmpServerSettings:
     """The `minecraft:serversettings` group contains many endpoints; this class groups those together."""
 
-    player_idle_timeout: MsmpPlayerIdleTimeout | None = None
-    game_mode: MsmpGameMode | None = None
+    player_idle_timeout: MsmpPlayerIdleTimeout
+    allow_flight: MsmpAllowFlight
+    game_mode: MsmpGameMode
 
 
 @dataclass
@@ -85,7 +86,7 @@ class MsmpGameMode:
 
 @dataclass
 class MsmpPlayerIdleTimeout:
-    """The game mode of the server, as returned by `minecraft:serversettings/player_idle_timeout`."""
+    """How many seconds players can stay on the server before being kicked, as returned by `minecraft:serversettings/player_idle_timeout`."""
 
     player_idle_timeout: int
 
@@ -93,3 +94,15 @@ class MsmpPlayerIdleTimeout:
     def from_result(cls, result: int) -> Self:
         """Build the game mode from the method's result."""
         return cls(player_idle_timeout=result)
+
+
+@dataclass
+class MsmpAllowFlight:
+    """Whether players can fly in Survival gamemode, as returned by `minecraft:serversettings/allow_flight`."""
+
+    allow_flight: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the game mode from the method's result."""
+        return cls(allow_flight=result)

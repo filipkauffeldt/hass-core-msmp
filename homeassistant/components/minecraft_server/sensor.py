@@ -31,6 +31,7 @@ KEY_PROTOCOL_VERSION = "protocol_version"
 KEY_VERSION = "version"
 
 KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
+KEY_MSMP_ALLOW_FLIGHT = "allow_flight"
 KEY_MSMP_GAME_MODE = "msmp_game_mode"
 
 UNIT_PLAYERS_MAX = "players"
@@ -70,6 +71,40 @@ def get_extra_state_attributes_players_list(
 
 
 SENSOR_DESCRIPTIONS = [
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
+        translation_key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
+        value_fn=lambda data: (
+            data.management.server_settings.player_idle_timeout.player_idle_timeout
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_ALLOW_FLIGHT,
+        translation_key=KEY_MSMP_ALLOW_FLIGHT,
+        value_fn=lambda data: (
+            data.management.server_settings.allow_flight.allow_flight
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_GAME_MODE,
+        translation_key=KEY_MSMP_GAME_MODE,
+        value_fn=lambda data: (
+            data.management.server_settings.game_mode.game_mode
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     MinecraftServerSensorEntityDescription(
         key=KEY_VERSION,
         translation_key=KEY_VERSION,

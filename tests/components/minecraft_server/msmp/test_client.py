@@ -15,6 +15,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpRequestError,
 )
 from homeassistant.components.minecraft_server.msmp.models import (
+    MsmpAllowFlight,
     MsmpGameMode,
     MsmpGameModeName,
     MsmpPlayer,
@@ -392,3 +393,17 @@ async def test_get_player_idle_timeout(
     await fake_ws.send_from_server(request["id"], 60)
 
     assert await asyncio.wait_for(call, timeout=1) == MsmpPlayerIdleTimeout(60)
+
+
+async def test_get_allow_flight(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the allow_flight endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_allow_flight())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], True)
+
+    assert await asyncio.wait_for(call, timeout=1) == MsmpAllowFlight(True)
