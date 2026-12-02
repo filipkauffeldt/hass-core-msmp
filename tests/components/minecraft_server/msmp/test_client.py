@@ -20,6 +20,8 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
+    MsmpGameRule,
+    MsmpGameRules,
     MsmpHideOnlinePlayers,
     MsmpOperatorUserPermissionLevel,
     MsmpPlayer,
@@ -297,6 +299,31 @@ async def test_get_server_status_returns_typed_status(
         version_name="1.21.9",
         protocol_version=773,
         players=[MsmpPlayer(id="853c80ef-3c37-49fd-aa49-938b674adae6", name="jeb_")],
+    )
+
+
+async def test_get_game_rules(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test gamerules are parsed as a list of typed key-value rules."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(client.get_game_rules())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(
+        request["id"],
+        [
+            {"type": "boolean", "key": "doDaylightCycle", "value": True},
+            {"type": "integer", "key": "randomTickSpeed", "value": 3},
+        ],
+    )
+
+    assert request["method"] == "minecraft:gamerules"
+    assert await asyncio.wait_for(call, timeout=1) == MsmpGameRules(
+        rules=[
+            MsmpGameRule(type="boolean", key="doDaylightCycle", value=True),
+            MsmpGameRule(type="integer", key="randomTickSpeed", value=3),
+        ]
     )
 
 
