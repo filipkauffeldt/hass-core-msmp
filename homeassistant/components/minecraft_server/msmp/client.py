@@ -15,6 +15,7 @@ from .models import (
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
+    MsmpSpawnProtectionRadius,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
 
@@ -94,6 +95,12 @@ class MsmpClient:
 
         return MsmpAllowFlight.from_result(result)
 
+    async def get_spawn_protection_radius(self) -> MsmpSpawnProtectionRadius:
+        """Return the spawn protection radius."""
+        result = await self.call("minecraft:serversettings/spawn_protection_radius")
+
+        return MsmpSpawnProtectionRadius.from_result(result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
 
@@ -104,6 +111,7 @@ class MsmpClient:
             server_settings=MsmpServerSettings(
                 player_idle_timeout=await self.get_player_idle_timeout(),
                 allow_flight=await self.get_allow_flight(),
+                spawn_protection_radius=await self.get_spawn_protection_radius(),
                 game_mode=await self.get_game_mode(),
             ),
         )

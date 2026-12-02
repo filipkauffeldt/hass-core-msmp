@@ -27,6 +27,7 @@ KEY_VERSION = "version"
 
 KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
 KEY_MSMP_ALLOW_FLIGHT = "allow_flight"
+KEY_MSMP_SPAWN_PROTECTION_RADIUS = "spawn_protection_radius"
 KEY_MSMP_GAME_MODE = "msmp_game_mode"
 
 UNIT_PLAYERS_MAX = "players"
@@ -75,6 +76,17 @@ SENSOR_DESCRIPTIONS = [
         translation_key=KEY_MSMP_ALLOW_FLIGHT,
         value_fn=lambda data: (
             data.management.server_settings.allow_flight.allow_flight
+            if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
+        translation_key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
+        value_fn=lambda data: (
+            data.management.server_settings.spawn_protection_radius.radius
             if data.management is not None
             else None
         ),
