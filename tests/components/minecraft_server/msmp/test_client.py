@@ -16,6 +16,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
 )
 from homeassistant.components.minecraft_server.msmp.models import (
     MsmpAllowFlight,
+    MsmpForceGameMode,
     MsmpGameMode,
     MsmpGameModeName,
     MsmpPlayer,
@@ -422,3 +423,17 @@ async def test_get_spawn_protection_radius(
     await fake_ws.send_from_server(request["id"], 16)
 
     assert await asyncio.wait_for(call, timeout=1) == MsmpSpawnProtectionRadius(16)
+
+
+async def test_get_force_game_mode(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the force_game_mode endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_force_game_mode())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], False)
+
+    assert await asyncio.wait_for(call, timeout=1) == MsmpForceGameMode(False)
