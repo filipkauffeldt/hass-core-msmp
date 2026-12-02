@@ -24,6 +24,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpServerStatus,
     MsmpSimulationDistance,
     MsmpSpawnProtectionRadius,
+    MsmpStatusHeartbeatInterval,
     MsmpViewDistance,
 )
 
@@ -443,3 +444,18 @@ async def test_get_accept_transfers(
     await fake_ws.send_from_server(request["id"], False)
 
     assert await asyncio.wait_for(call, timeout=1) == MsmpAcceptTransfers(False)
+
+
+async def test_get_status_heartbeat_interval(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test the status_heartbeat_interval endpoint returns a valid response."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.get_status_heartbeat_interval())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], 60)
+
+    assert request["method"] == "minecraft:serversettings/status_heartbeat_interval"
+    assert await asyncio.wait_for(call, timeout=1) == MsmpStatusHeartbeatInterval(60)
