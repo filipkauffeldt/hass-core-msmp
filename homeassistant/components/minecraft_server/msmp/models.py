@@ -29,6 +29,7 @@ class MsmpServerSettings:
     simulation_distance: MsmpSimulationDistance
     accept_transfers: MsmpAcceptTransfers
     status_heartbeat_interval: MsmpStatusHeartbeatInterval
+    operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
 
 
 @dataclass
@@ -184,3 +185,15 @@ class MsmpStatusHeartbeatInterval:
     def from_result(cls, result: int) -> Self:
         """Build the status heartbeat interval from the method's result."""
         return cls(interval=result)
+
+
+@dataclass
+class MsmpOperatorUserPermissionLevel:
+    """The permission level for operators, as returned by `minecraft:serversettings/operator_user_permission_level`."""
+
+    level: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the operator user permission level from the method's result."""
+        return cls(level=result)

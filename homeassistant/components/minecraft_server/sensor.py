@@ -39,6 +39,7 @@ KEY_MSMP_VIEW_DISTANCE = "view_distance"
 KEY_MSMP_SIMULATION_DISTANCE = "simulation_distance"
 KEY_MSMP_ACCEPT_TRANSFERS = "accept_transfers"
 KEY_MSMP_STATUS_HEARTBEAT_INTERVAL = "status_heartbeat_interval"
+KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL = "operator_user_permission_level"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
@@ -172,6 +173,21 @@ SENSOR_DESCRIPTIONS = [
         value_fn=lambda data: (
             data.management.server_settings.status_heartbeat_interval.interval
             if data.management is not None
+            else None
+        ),
+        attributes_fn=None,
+        supported_server_types={MinecraftServerType.JAVA_EDITION},
+    ),
+    MinecraftServerSensorEntityDescription(
+        key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
+        translation_key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
+        value_fn=lambda data: (
+            data.management.server_settings.operator_user_permission_level.level
+            if (
+                data.management is not None
+                and data.management.server_settings.operator_user_permission_level
+                is not None
+            )
             else None
         ),
         attributes_fn=None,
