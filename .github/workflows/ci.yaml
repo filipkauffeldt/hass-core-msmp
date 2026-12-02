@@ -526,11 +526,13 @@ jobs:
     needs:
       - info
       - base
+    # The dependency graph is not available on forks, so the action cannot run there.
     if: |
       github.event.inputs.pylint-only != 'true'
       && github.event.inputs.mypy-only != 'true'
       && needs.info.outputs.requirements == 'true'
       && github.event_name == 'pull_request'
+      && !github.event.repository.fork
     steps:
       - name: Check out code from GitHub
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
