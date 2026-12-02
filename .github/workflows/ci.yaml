@@ -1366,8 +1366,6 @@ jobs:
       - pytest-mariadb
     timeout-minutes: 10
     if: needs.info.outputs.skip_coverage != 'true'
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - name: Check out code from GitHub
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1378,12 +1376,12 @@ jobs:
         with:
           pattern: coverage-*
       - name: Upload coverage to Codecov
-        if: needs.info.outputs.test_full_suite == 'true' && env.CODECOV_TOKEN != ''
+        if: needs.info.outputs.test_full_suite == 'true'
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         with:
           fail_ci_if_error: true
           flags: full-suite
-          token: ${{ env.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }} # zizmor: ignore[secrets-outside-env]
 
   pytest-partial:
     name: Run tests Python ${{ matrix.python-version }} (${{ matrix.group }})
@@ -1521,8 +1519,6 @@ jobs:
     needs:
       - info
       - pytest-partial
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - name: Check out code from GitHub
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1533,11 +1529,11 @@ jobs:
         with:
           pattern: coverage-*
       - name: Upload coverage to Codecov
-        if: needs.info.outputs.test_full_suite == 'false' && env.CODECOV_TOKEN != ''
+        if: needs.info.outputs.test_full_suite == 'false'
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         with:
           fail_ci_if_error: true
-          token: ${{ env.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }} # zizmor: ignore[secrets-outside-env]
 
   upload-test-results:
     name: Upload test results to Codecov
