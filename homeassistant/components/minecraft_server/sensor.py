@@ -95,6 +95,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=get_extra_state_attributes_game_rules,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
@@ -106,6 +107,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_ALLOW_FLIGHT,
@@ -117,6 +119,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
@@ -128,6 +131,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_FORCE_GAME_MODE,
@@ -139,6 +143,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_GAME_MODE,
@@ -150,6 +155,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_VIEW_DISTANCE,
@@ -161,6 +167,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_SIMULATION_DISTANCE,
@@ -172,6 +179,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_ACCEPT_TRANSFERS,
@@ -183,6 +191,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
@@ -195,6 +204,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
@@ -210,6 +220,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
@@ -224,6 +235,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_STATUS_REPLIES,
@@ -238,6 +250,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
@@ -253,6 +266,7 @@ SENSOR_DESCRIPTIONS = [
         ),
         attributes_fn=None,
         supported_server_types={MinecraftServerType.JAVA_EDITION},
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_VERSION,
