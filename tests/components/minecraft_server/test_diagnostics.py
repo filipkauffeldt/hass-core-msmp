@@ -90,8 +90,9 @@ async def test_config_entry_diagnostics_redacts_management_settings(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     msmp_mock_config_entry: MockConfigEntry,
+    snapshot: SnapshotAssertion,
 ) -> None:
-    """Test that the management secret and host are redacted."""
+    """Test the MSMP diagnostics, with the management secret and host redacted."""
     msmp_mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(msmp_mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -103,3 +104,4 @@ async def test_config_entry_diagnostics_redacts_management_settings(
     assert diagnostics["config_entry_data"][CONF_MANAGEMENT_SECRET] == REDACTED
     assert diagnostics["config_entry_data"][CONF_MANAGEMENT_HOST] == REDACTED
     assert "test-secret" not in str(diagnostics)
+    assert diagnostics == snapshot

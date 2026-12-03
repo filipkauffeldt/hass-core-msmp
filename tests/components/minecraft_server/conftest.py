@@ -15,13 +15,10 @@ from homeassistant.components.minecraft_server.const import (
     DEFAULT_MANAGEMENT_PORT,
     DOMAIN,
 )
-from homeassistant.components.minecraft_server.msmp.models import (
-    MsmpClientResponse,
-    MsmpGameMode,
-    MsmpGameModeName,
-    MsmpServerSettings,
-    MsmpServerStatus,
+from homeassistant.components.minecraft_server.msmp.exceptions import (
+    MsmpConnectionError,
 )
+from homeassistant.components.minecraft_server.msmp.models import MsmpClientResponse
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 
 from .const import (
@@ -29,6 +26,7 @@ from .const import (
     TEST_CONFIG_ENTRY_ID,
     TEST_HOST,
     TEST_JAVA_STATUS_RESPONSE,
+    TEST_MSMP_RESPONSE,
     TEST_PORT,
 )
 
@@ -105,23 +103,32 @@ def msmp_mock_config_entry() -> MockConfigEntry:
 
 @pytest.fixture
 def mock_msmp_client() -> Generator[MagicMock]:
-    """Patch MsmpClient where the coordinator creates it."""
+    """Patch MsmpClient where the coordinator creates it.
+
+    The client behaves like a socket: requests fail until connect() succeeds,
+    and setting `connected` to False simulates the server dropping it.
+    """
     with patch(
         "homeassistant.components.minecraft_server.coordinator.MsmpClient",
         autospec=True,
     ) as client_cls:
         client = client_cls.return_value
-        client.get_all.return_value = MsmpClientResponse(
-            server_status=MsmpServerStatus(
-                started=True,
-                version_name="Dummy Version",
-                protocol_version=123,
-                players=[],
-            ),
-            server_settings=MsmpServerSettings(
-                game_mode=MsmpGameMode(game_mode=MsmpGameModeName.SURVIVAL)
-            ),
-        )
+        client.connected = False
+
+        async def connect() -> None:
+            client.connected = True
+
+        async def close() -> None:
+            client.connected = False
+
+        async def get_all() -> MsmpClientResponse:
+            if not client.connected:
+                raise MsmpConnectionError("Not connected")
+            return TEST_MSMP_RESPONSE
+
+        client.connect.side_effect = connect
+        client.close.side_effect = close
+        client.get_all.side_effect = get_all
         yield client_cls
 
 

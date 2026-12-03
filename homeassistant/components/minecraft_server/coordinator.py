@@ -1,5 +1,6 @@
 """The Minecraft Server integration."""
 
+from dataclasses import dataclass
 from datetime import timedelta
 import logging
 from typing import override
@@ -7,7 +8,7 @@ from typing import override
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -25,21 +26,31 @@ from .const import (
     CONF_MANAGEMENT_TLS,
 )
 from .msmp.client import MsmpClient
-from .msmp.exceptions import MsmpAuthError, MsmpConnectionError
+from .msmp.exceptions import MsmpAuthError, MsmpError
+from .msmp.models import MsmpClientResponse
 
-type MinecraftServerConfigEntry = ConfigEntry[MinecraftServerCoordinator]
+
+@dataclass
+class MinecraftServerRuntimeData:
+    """The coordinators of a Minecraft Server config entry."""
+
+    status: MinecraftServerCoordinator
+    management: MinecraftServerManagementCoordinator | None
+
+
+type MinecraftServerConfigEntry = ConfigEntry[MinecraftServerRuntimeData]
 
 SCAN_INTERVAL = timedelta(seconds=60)
+MANAGEMENT_SCAN_INTERVAL = timedelta(seconds=60)
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class MinecraftServerCoordinator(DataUpdateCoordinator[MinecraftServerData]):
-    """Minecraft Server data update coordinator."""
+    """Coordinator for the status the server reports through mcstatus."""
 
     config_entry: MinecraftServerConfigEntry
     _api: MinecraftServer
-    client: MsmpClient | None = None
 
     def __init__(
         self,
@@ -59,37 +70,16 @@ class MinecraftServerCoordinator(DataUpdateCoordinator[MinecraftServerData]):
     @override
     async def _async_setup(self) -> None:
         """Set up the Minecraft Server data coordinator."""
-
-        if (
-            self.config_entry.data.get(CONF_TYPE, None)
-            == MinecraftServerType.JAVA_EDITION
-            and CONF_MANAGEMENT_HOST in self.config_entry.data
-        ):
-            self.client = MsmpClient(
-                async_get_clientsession(self.hass),
-                self.config_entry.data[CONF_MANAGEMENT_HOST],
-                self.config_entry.data[CONF_MANAGEMENT_PORT],
-                self.config_entry.data[CONF_MANAGEMENT_SECRET],
-                tls=self.config_entry.data[CONF_MANAGEMENT_TLS],
-            )
-
-        # Create API instance.
         self._api = MinecraftServer(
             self.hass,
             self.config_entry.data.get(CONF_TYPE, MinecraftServerType.JAVA_EDITION),
             self.config_entry.data[CONF_ADDRESS],
-            self.client,
         )
 
-        # Initialize API instance.
         try:
             await self._api.async_initialize()
         except MinecraftServerAddressError as error:
             raise ConfigEntryNotReady(f"Initialization failed: {error}") from error
-        except MsmpAuthError as err:
-            raise ConfigEntryAuthFailed from err
-        except MsmpConnectionError as err:
-            raise ConfigEntryNotReady from err
 
     @override
     async def _async_update_data(self) -> MinecraftServerData:
@@ -98,3 +88,52 @@ class MinecraftServerCoordinator(DataUpdateCoordinator[MinecraftServerData]):
             return await self._api.async_get_data()
         except MinecraftServerDataError as error:
             raise UpdateFailed(error) from error
+
+
+class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientResponse]):
+    """Coordinator for the data the server reports through MSMP."""
+
+    config_entry: MinecraftServerConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        config_entry: MinecraftServerConfigEntry,
+    ) -> None:
+        """Initialize the coordinator and its MSMP client."""
+        super().__init__(
+            hass=hass,
+            name=f"{config_entry.title} management",
+            config_entry=config_entry,
+            logger=_LOGGER,
+            update_interval=MANAGEMENT_SCAN_INTERVAL,
+        )
+        self.client = MsmpClient(
+            async_get_clientsession(hass),
+            config_entry.data[CONF_MANAGEMENT_HOST],
+            config_entry.data[CONF_MANAGEMENT_PORT],
+            config_entry.data[CONF_MANAGEMENT_SECRET],
+            tls=config_entry.data[CONF_MANAGEMENT_TLS],
+        )
+
+    @override
+    async def _async_update_data(self) -> MsmpClientResponse:
+        """Reconnect if the socket was closed, then fetch all MSMP values."""
+        try:
+            await self._async_connect_if_disconnected()
+            return await self.client.get_all()
+        except MsmpAuthError as error:
+            raise UpdateFailed(f"Management secret was rejected: {error}") from error
+        except MsmpError as error:
+            raise UpdateFailed(f"Management request failed: {error}") from error
+
+    async def _async_connect_if_disconnected(self) -> None:
+        """Open a new socket if there is none or the server closed it."""
+        if not self.client.connected:
+            await self.client.connect()
+
+    @override
+    async def async_shutdown(self) -> None:
+        """Stop polling and close the MSMP socket."""
+        await super().async_shutdown()
+        await self.client.close()

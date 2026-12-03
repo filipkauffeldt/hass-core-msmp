@@ -11,9 +11,14 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .api import MinecraftServerData, MinecraftServerType
-from .const import CONF_MANAGEMENT_HOST, KEY_LATENCY, KEY_MOTD
-from .coordinator import MinecraftServerConfigEntry, MinecraftServerCoordinator
-from .entity import MinecraftServerEntity
+from .const import KEY_LATENCY, KEY_MOTD
+from .coordinator import (
+    MinecraftServerConfigEntry,
+    MinecraftServerCoordinator,
+    MinecraftServerManagementCoordinator,
+)
+from .entity import MinecraftServerEntity, MinecraftServerManagementEntity
+from .msmp.models import MsmpClientResponse
 
 ATTR_PLAYERS_LIST = "players_list"
 
@@ -40,7 +45,13 @@ class MinecraftServerSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[MinecraftServerData], StateType]
     attributes_fn: Callable[[MinecraftServerData], dict[str, Any]] | None
     supported_server_types: set[MinecraftServerType]
-    requires_management: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class MinecraftServerManagementSensorEntityDescription(SensorEntityDescription):
+    """Class describing Minecraft Server sensor entities fed by MSMP."""
+
+    value_fn: Callable[[MsmpClientResponse], StateType]
 
 
 def get_extra_state_attributes_players_list(
@@ -57,19 +68,6 @@ def get_extra_state_attributes_players_list(
 
 
 SENSOR_DESCRIPTIONS = [
-    MinecraftServerSensorEntityDescription(
-        key=KEY_MSMP_GAME_MODE,
-        translation_key=KEY_MSMP_GAME_MODE,
-        requires_management=True,
-        value_fn=lambda data: (
-            data.management.server_settings.game_mode.game_mode
-            if data.management is not None
-            else None
-        ),
-        attributes_fn=None,
-        supported_server_types={MinecraftServerType.JAVA_EDITION},
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
     MinecraftServerSensorEntityDescription(
         key=KEY_VERSION,
         translation_key=KEY_VERSION,
@@ -175,6 +173,15 @@ SENSOR_DESCRIPTIONS = [
     ),
 ]
 
+MANAGEMENT_SENSOR_DESCRIPTIONS = [
+    MinecraftServerManagementSensorEntityDescription(
+        key=KEY_MSMP_GAME_MODE,
+        translation_key=KEY_MSMP_GAME_MODE,
+        value_fn=lambda data: data.server_settings.game_mode.game_mode,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+]
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -182,19 +189,24 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Minecraft Server sensor platform."""
-    coordinator = config_entry.runtime_data
-    has_management = CONF_MANAGEMENT_HOST in config_entry.data
+    status_coordinator = config_entry.runtime_data.status
+    management_coordinator = config_entry.runtime_data.management
+    server_type = config_entry.data.get(CONF_TYPE, MinecraftServerType.JAVA_EDITION)
 
-    # Add sensor entities.
-    async_add_entities(
-        [
-            MinecraftServerSensorEntity(coordinator, description, config_entry)
-            for description in SENSOR_DESCRIPTIONS
-            if config_entry.data.get(CONF_TYPE, MinecraftServerType.JAVA_EDITION)
-            in description.supported_server_types
-            if has_management or not description.requires_management
-        ]
-    )
+    entities: list[SensorEntity] = [
+        MinecraftServerSensorEntity(status_coordinator, description, config_entry)
+        for description in SENSOR_DESCRIPTIONS
+        if server_type in description.supported_server_types
+    ]
+    if management_coordinator is not None:
+        entities.extend(
+            MinecraftServerManagementSensorEntity(
+                management_coordinator, description, config_entry
+            )
+            for description in MANAGEMENT_SENSOR_DESCRIPTIONS
+        )
+
+    async_add_entities(entities)
 
 
 class MinecraftServerSensorEntity(MinecraftServerEntity, SensorEntity):
@@ -214,18 +226,6 @@ class MinecraftServerSensorEntity(MinecraftServerEntity, SensorEntity):
         self._attr_unique_id = f"{config_entry.entry_id}-{description.key}"
         self._update_properties()
 
-    @property
-    @override
-    def available(self) -> bool:
-        """Return if the entity is available."""
-        if self.entity_description.key == KEY_MSMP_GAME_MODE:
-            return (
-                super().available
-                and self.coordinator.data is not None
-                and self.coordinator.data.management is not None
-            )
-        return super().available
-
     @callback
     @override
     def _handle_coordinator_update(self) -> None:
@@ -242,3 +242,28 @@ class MinecraftServerSensorEntity(MinecraftServerEntity, SensorEntity):
 
         if func := self.entity_description.attributes_fn:
             self._attr_extra_state_attributes = func(self.coordinator.data)
+
+
+class MinecraftServerManagementSensorEntity(
+    MinecraftServerManagementEntity, SensorEntity
+):
+    """Representation of a Minecraft Server sensor fed by MSMP."""
+
+    entity_description: MinecraftServerManagementSensorEntityDescription
+
+    def __init__(
+        self,
+        coordinator: MinecraftServerManagementCoordinator,
+        description: MinecraftServerManagementSensorEntityDescription,
+        config_entry: MinecraftServerConfigEntry,
+    ) -> None:
+        """Initialize the MSMP sensor entity."""
+        super().__init__(coordinator, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = f"{config_entry.entry_id}-{description.key}"
+
+    @property
+    @override
+    def native_value(self) -> StateType:
+        """Return the value from the last successful MSMP poll."""
+        return self.entity_description.value_fn(self.coordinator.data)
