@@ -22,7 +22,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpRequestError,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_TYPE, STATE_UNAVAILABLE
+from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
 from .const import TEST_BEDROCK_STATUS_RESPONSE, TEST_HOST, TEST_PORT
@@ -31,6 +31,9 @@ from tests.common import MockConfigEntry, async_fire_time_changed
 
 GAME_MODE_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_game_mode"
 LATENCY_ENTITY = "sensor.mc_dummyserver_com_25566_latency"
+MANAGEMENT_CONNECTION_ENTITY = (
+    "binary_sensor.mc_dummyserver_com_25566_management_connection"
+)
 
 
 async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
@@ -56,6 +59,7 @@ async def test_msmp_entities(
 
     assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server")
@@ -66,7 +70,7 @@ async def test_no_msmp_configured(
 ) -> None:
     """Without MSMP settings, no client is created and mcstatus sensors still work.
 
-    The game mode sensor is not created at all.
+    The MSMP entities are not created at all.
     """
     await _async_set_up(hass, java_mock_config_entry)
 
@@ -74,6 +78,7 @@ async def test_no_msmp_configured(
     mock_msmp_client.assert_not_called()
     assert hass.states.get(LATENCY_ENTITY).state == "5"
     assert hass.states.get(GAME_MODE_ENTITY) is None
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY) is None
 
 
 @pytest.mark.usefixtures("mock_java_server")
@@ -107,6 +112,7 @@ async def test_msmp_unavailable_at_setup(
     assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(LATENCY_ENTITY).state == "5"
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert expected_log in caplog.text
 
 
@@ -142,6 +148,7 @@ async def test_no_msmp_for_bedrock(
     assert bedrock_entry.state is ConfigEntryState.LOADED
     mock_msmp_client.assert_not_called()
     assert hass.states.get(GAME_MODE_ENTITY) is None
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY) is None
 
 
 @pytest.mark.usefixtures("mock_java_server")
@@ -162,6 +169,7 @@ async def test_msmp_recovers_after_unavailable_at_setup(
     await _async_poll(hass, freezer)
 
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server")
@@ -178,6 +186,7 @@ async def test_msmp_reconnects_after_connection_drop(
     await _async_poll(hass, freezer)
 
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server")
@@ -198,6 +207,7 @@ async def test_msmp_secret_rejected_after_setup(
     await _async_poll(hass, freezer)
 
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
     assert "Management secret was rejected" in caplog.text
 
@@ -220,6 +230,7 @@ async def test_msmp_update_failure(
     await _async_poll(hass, freezer)
 
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
 
 
@@ -240,6 +251,7 @@ async def test_mcstatus_failure_keeps_msmp_entities(
 
     assert hass.states.get(LATENCY_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server")

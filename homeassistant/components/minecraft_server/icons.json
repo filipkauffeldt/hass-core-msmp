@@ -1,6 +1,13 @@
 {
   "entity": {
     "binary_sensor": {
+      "management_status": {
+        "default": "mdi:lan",
+        "state": {
+          "off": "mdi:lan-disconnect",
+          "on": "mdi:lan-connect"
+        }
+      },
       "status": {
         "default": "mdi:lan",
         "state": {

@@ -40,6 +40,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "management_status": {
+        "name": "Management connection"
+      },
       "status": {
         "name": "Status"
       }
