@@ -727,3 +727,29 @@ async def test_concurrent_connects_open_one_socket(
     await asyncio.gather(ws_connection.connect(), ws_connection.connect())
 
     assert session.ws_connect.call_count == 1
+
+
+async def test_close_during_connect_closes_the_new_socket(
+    ws: FakeWs, session: MagicMock, ws_connection: WsConnection
+) -> None:
+    """Test that close waits for a connect in progress and closes its socket."""
+    handshake_started = asyncio.Event()
+    finish_handshake = asyncio.Event()
+
+    async def slow_handshake(*args: object, **kwargs: object) -> FakeWs:
+        handshake_started.set()
+        await finish_handshake.wait()
+        return ws
+
+    session.ws_connect.side_effect = slow_handshake
+    connect_task = asyncio.create_task(ws_connection.connect())
+    await handshake_started.wait()
+
+    close_task = asyncio.create_task(ws_connection.close())
+    # Let close start while the handshake is still pending
+    await asyncio.sleep(0)
+    finish_handshake.set()
+    await asyncio.gather(connect_task, close_task)
+
+    assert ws.closed
+    assert not ws_connection.connected
