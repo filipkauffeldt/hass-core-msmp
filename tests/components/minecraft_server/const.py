@@ -15,6 +15,14 @@ from mcstatus.responses import (
 )
 
 from homeassistant.components.minecraft_server.api import MinecraftServerData
+from homeassistant.components.minecraft_server.msmp.models import (
+    MsmpClientResponse,
+    MsmpGameMode,
+    MsmpGameModeName,
+    MsmpPlayer,
+    MsmpServerSettings,
+    MsmpServerStatus,
+)
 
 TEST_CONFIG_ENTRY_ID: str = "01234567890123456789012345678901"
 TEST_HOST = "mc.dummyserver.com"
@@ -80,4 +88,16 @@ TEST_LEGACY_JAVA_STATUS_RESPONSE = LegacyStatusResponse(
     version=LegacyStatusVersion(name="1.6.4", protocol=78),
     motd=Motd.parse("Dummy MOTD"),
     latency=5,
+)
+
+TEST_MSMP_RESPONSE = MsmpClientResponse(
+    server_status=MsmpServerStatus(
+        started=True,
+        version_name="Dummy Version",
+        protocol_version=123,
+        players=[MsmpPlayer(id="853c80ef-3c37-49fd-aa49-938b674adae6", name="jeb_")],
+    ),
+    server_settings=MsmpServerSettings(
+        game_mode=MsmpGameMode(game_mode=MsmpGameModeName.SURVIVAL)
+    ),
 )

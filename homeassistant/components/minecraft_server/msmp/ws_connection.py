@@ -208,11 +208,15 @@ class WsConnection:
                 _LOGGER.error("Unexpected response format: %s", type(data).__name__)
 
     async def close(self) -> None:
-        """Close the WebSocket connection cleanly."""
-        if self._ws is not None and not self._ws.closed:
-            await self._ws.close()
+        """Close the WebSocket connection cleanly.
 
-        if self._ws_listener is not None:
-            # The listener's `finally` fails any pending requests
-            self._ws_listener.cancel()
-            self._ws_listener = None
+        Waits for a connect in progress, so the socket it opens is closed too.
+        """
+        async with self._connect_lock:
+            if self._ws is not None and not self._ws.closed:
+                await self._ws.close()
+
+            if self._ws_listener is not None:
+                # The listener's `finally` fails any pending requests
+                self._ws_listener.cancel()
+                self._ws_listener = None

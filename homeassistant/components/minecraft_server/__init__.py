@@ -8,13 +8,18 @@ import dns.rdata
 import dns.rdataclass
 import dns.rdatatype
 
-from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_PORT, Platform
+from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_PORT, CONF_TYPE, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .api import MinecraftServer, MinecraftServerAddressError, MinecraftServerType
-from .const import DOMAIN, KEY_LATENCY, KEY_MOTD
-from .coordinator import MinecraftServerConfigEntry, MinecraftServerCoordinator
+from .const import CONF_MANAGEMENT_HOST, DOMAIN, KEY_LATENCY, KEY_MOTD
+from .coordinator import (
+    MinecraftServerConfigEntry,
+    MinecraftServerCoordinator,
+    MinecraftServerManagementCoordinator,
+    MinecraftServerRuntimeData,
+)
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -39,15 +44,38 @@ async def async_setup_entry(
     """Set up Minecraft Server from a config entry."""
     await hass.async_add_executor_job(prevent_dnspython_blocking_operations)
 
-    # Create coordinator instance and store it.
-    coordinator = MinecraftServerCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
+    status_coordinator = MinecraftServerCoordinator(hass, entry)
+    await status_coordinator.async_config_entry_first_refresh()
+    management_coordinator = await _async_set_up_management_coordinator(hass, entry)
+    entry.runtime_data = MinecraftServerRuntimeData(
+        status=status_coordinator, management=management_coordinator
+    )
 
-    # Set up platforms.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     return True
+
+
+async def _async_set_up_management_coordinator(
+    hass: HomeAssistant, entry: MinecraftServerConfigEntry
+) -> MinecraftServerManagementCoordinator | None:
+    """Create and refresh the MSMP coordinator, if the entry has MSMP settings.
+
+    A failing first refresh does not block setup: the mcstatus entities load,
+    and the MSMP entities stay unavailable until a later poll succeeds.
+    """
+    has_management_connection = (
+        entry.data.get(CONF_TYPE, MinecraftServerType.JAVA_EDITION)
+        == MinecraftServerType.JAVA_EDITION
+        and CONF_MANAGEMENT_HOST in entry.data
+    )
+    if not has_management_connection:
+        return None
+
+    management_coordinator = MinecraftServerManagementCoordinator(hass, entry)
+    await management_coordinator.async_refresh()
+
+    return management_coordinator
 
 
 async def async_unload_entry(
