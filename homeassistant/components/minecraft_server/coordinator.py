@@ -26,7 +26,7 @@ from .const import (
     CONF_MANAGEMENT_TLS,
 )
 from .msmp.client import MsmpClient
-from .msmp.exceptions import MsmpAuthError, MsmpError
+from .msmp.exceptions import MsmpAuthError, MsmpConnectionError, MsmpError
 from .msmp.models import MsmpClientResponse
 
 
@@ -124,6 +124,10 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
             return await self.client.get_all()
         except MsmpAuthError as error:
             raise UpdateFailed(f"Management secret was rejected: {error}") from error
+        except MsmpConnectionError as error:
+            # A timed-out socket can still look open, so force a new one next poll
+            await self.client.close()
+            raise UpdateFailed(f"Management connection failed: {error}") from error
         except MsmpError as error:
             raise UpdateFailed(f"Management request failed: {error}") from error
 

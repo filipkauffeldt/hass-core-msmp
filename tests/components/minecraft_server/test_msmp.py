@@ -89,7 +89,7 @@ async def test_no_msmp_configured(
             MsmpAuthError, "Management secret was rejected", id="secret_rejected"
         ),
         pytest.param(
-            MsmpConnectionError, "Management request failed", id="unreachable"
+            MsmpConnectionError, "Management connection failed", id="unreachable"
         ),
     ],
 )
@@ -183,6 +183,34 @@ async def test_msmp_reconnects_after_connection_drop(
     await _async_set_up(hass, msmp_mock_config_entry)
 
     mock_msmp_client.return_value.connected = False
+    await _async_poll(hass, freezer)
+
+    assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
+
+
+@pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_replaces_unresponsive_socket(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A socket that still looks open but times out is replaced on the next poll."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    client = mock_msmp_client.return_value
+    working_get_all = client.get_all.side_effect
+    working_connect = client.connect.side_effect
+
+    async def reconnect() -> None:
+        client.get_all.side_effect = working_get_all
+        await working_connect()
+
+    client.get_all.side_effect = MsmpConnectionError("Request timed out")
+    client.connect.side_effect = reconnect
+    await _async_poll(hass, freezer)
+    assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
+
     await _async_poll(hass, freezer)
 
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
