@@ -512,9 +512,9 @@ async def test_get_difficulty_invalid_result(
             {
                 "started": True,
                 "version": {"name": "1.21.9", "protocol": 773},
-                "players": [{"name": "jeb_"}],
+                "players": ["jeb_"],
             },
-            id="player-without-id",
+            id="player-not-an-object",
         ),
         pytest.param(["not", "an", "object"], id="not-an-object"),
         pytest.param(None, id="no-result"),

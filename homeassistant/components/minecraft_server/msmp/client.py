@@ -97,7 +97,7 @@ class MsmpClient:
         result = await self.call(method)
         try:
             return parse(result)
-        except (KeyError, TypeError, ValueError) as err:
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
             raise MsmpRequestError(f"Unexpected {method} response: {result!r}") from err
 
     async def get_server_status(self) -> MsmpServerStatus:

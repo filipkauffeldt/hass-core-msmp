@@ -30,6 +30,14 @@ def _as_optional_str(value: Any) -> str | None:
     return None if value is None else _as_str(value)
 
 
+def _as_optional_int(value: Any) -> int | None:
+    return None if value is None else _as_int(value)
+
+
+def _as_optional_bool(value: Any) -> bool | None:
+    return None if value is None else _as_bool(value)
+
+
 @dataclass
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
@@ -103,32 +111,35 @@ class MsmpGameRules:
 
 @dataclass
 class MsmpPlayer:
-    """A player on the server."""
+    """A player on the server. The protocol may leave out the ID or the name."""
 
-    id: str
-    name: str
+    id: str | None
+    name: str | None
 
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a player from its JSON representation."""
-        return cls(id=_as_str(result["id"]), name=_as_str(result["name"]))
+        return cls(
+            id=_as_optional_str(result.get("id")),
+            name=_as_optional_str(result.get("name")),
+        )
 
 
 @dataclass
 class MsmpOperator:
-    """An operator on the server."""
+    """An operator on the server. The protocol may leave out everything but the player."""
 
     player: MsmpPlayer
-    permission_level: int
-    bypasses_player_limit: bool
+    permission_level: int | None
+    bypasses_player_limit: bool | None
 
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build an operator from its JSON representation."""
         return cls(
             player=MsmpPlayer.from_result(result["player"]),
-            permission_level=_as_int(result["permissionLevel"]),
-            bypasses_player_limit=_as_bool(result["bypassesPlayerLimit"]),
+            permission_level=_as_optional_int(result.get("permissionLevel")),
+            bypasses_player_limit=_as_optional_bool(result.get("bypassesPlayerLimit")),
         )
 
 
