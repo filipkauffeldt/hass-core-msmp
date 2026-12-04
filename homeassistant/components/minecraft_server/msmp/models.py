@@ -36,37 +36,37 @@ class MsmpClientResponse:
 
     server_status: MsmpServerStatus
     server_settings: MsmpServerSettings
-    game_rules: MsmpGameRules
-    allowlist: list[MsmpPlayer]
-    bans: list[MsmpUserBan]
-    ip_bans: list[MsmpIpBan]
-    players: list[MsmpPlayer]
-    operators: list[MsmpOperator]
+    game_rules: MsmpGameRules | None
+    allowlist: list[MsmpPlayer] | None
+    bans: list[MsmpUserBan] | None
+    ip_bans: list[MsmpIpBan] | None
+    players: list[MsmpPlayer] | None
+    operators: list[MsmpOperator] | None
 
 
 @dataclass
 class MsmpServerSettings:
     """The `minecraft:serversettings` group contains many endpoints; this class groups those together."""
 
-    player_idle_timeout: MsmpPlayerIdleTimeout
-    allow_flight: MsmpAllowFlight
-    spawn_protection_radius: MsmpSpawnProtectionRadius
-    force_game_mode: MsmpForceGameMode
-    game_mode: MsmpGameMode
-    view_distance: MsmpViewDistance
-    simulation_distance: MsmpSimulationDistance
-    accept_transfers: MsmpAcceptTransfers
-    status_heartbeat_interval: MsmpStatusHeartbeatInterval
-    operator_user_permission_level: MsmpOperatorUserPermissionLevel
-    hide_online_players: MsmpHideOnlinePlayers
-    status_replies: MsmpStatusReplies
-    entity_broadcast_range: MsmpEntityBroadcastRange
-    autosave: MsmpAutosave
-    difficulty: MsmpDifficulty
-    enforce_allowlist: MsmpEnforceAllowlist
-    use_allowlist: MsmpUseAllowlist
-    max_players: MsmpMaxPlayers
-    pause_when_empty_seconds: MsmpPauseWhenEmptySeconds
+    player_idle_timeout: MsmpPlayerIdleTimeout | None
+    allow_flight: MsmpAllowFlight | None
+    spawn_protection_radius: MsmpSpawnProtectionRadius | None
+    force_game_mode: MsmpForceGameMode | None
+    game_mode: MsmpGameMode | None
+    view_distance: MsmpViewDistance | None
+    simulation_distance: MsmpSimulationDistance | None
+    accept_transfers: MsmpAcceptTransfers | None
+    status_heartbeat_interval: MsmpStatusHeartbeatInterval | None
+    operator_user_permission_level: MsmpOperatorUserPermissionLevel | None
+    hide_online_players: MsmpHideOnlinePlayers | None
+    status_replies: MsmpStatusReplies | None
+    entity_broadcast_range: MsmpEntityBroadcastRange | None
+    autosave: MsmpAutosave | None
+    difficulty: MsmpDifficulty | None
+    enforce_allowlist: MsmpEnforceAllowlist | None
+    use_allowlist: MsmpUseAllowlist | None
+    max_players: MsmpMaxPlayers | None
+    pause_when_empty_seconds: MsmpPauseWhenEmptySeconds | None
 
 
 @dataclass

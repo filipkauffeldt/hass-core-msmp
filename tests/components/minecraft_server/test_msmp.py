@@ -5,6 +5,7 @@ it, next to the usual JavaServer patches. The tests assert on Home Assistant
 entity and config entry states, not on calls to the mock.
 """
 
+from dataclasses import replace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -26,7 +27,12 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
-from .const import TEST_BEDROCK_STATUS_RESPONSE, TEST_HOST, TEST_PORT
+from .const import (
+    TEST_BEDROCK_STATUS_RESPONSE,
+    TEST_HOST,
+    TEST_MSMP_RESPONSE,
+    TEST_PORT,
+)
 
 from tests.common import MockConfigEntry, async_fire_time_changed
 
@@ -380,6 +386,30 @@ async def test_msmp_update_failure(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
+
+
+@pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_endpoint_failure_only_affects_its_entity(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A failing optional endpoint makes only its entity unavailable."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    client = mock_msmp_client.return_value
+    client.get_all.side_effect = None
+    client.get_all.return_value = replace(
+        TEST_MSMP_RESPONSE,
+        server_settings=replace(TEST_MSMP_RESPONSE.server_settings, difficulty=None),
+    )
+
+    await _async_poll(hass, freezer)
+
+    assert hass.states.get(DIFFICULTY_ENTITY).state == STATE_UNAVAILABLE
+    assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MAX_PLAYERS_ENTITY).state == "20"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")

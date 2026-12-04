@@ -3,12 +3,14 @@
 This module must not import anything from Home Assistant.
 """
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Awaitable, Callable
+import logging
 from typing import Any, Self
 
 import aiohttp
 
-from .exceptions import MsmpRequestError
+from .exceptions import MsmpConnectionError, MsmpError, MsmpRequestError
 from .models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
@@ -39,6 +41,17 @@ from .models import (
     MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
+
+_LOGGER = logging.getLogger(__name__)
+
+
+async def _none_on_error[T](getter: Callable[[], Awaitable[T]]) -> T | None:
+    """Return the getter's result, or None if it fails."""
+    try:
+        return await getter()
+    except MsmpError as err:
+        _LOGGER.debug("Optional MSMP call failed: %s", err)
+        return None
 
 
 class MsmpClient:
@@ -262,38 +275,82 @@ class MsmpClient:
         )
 
     async def get_all(self) -> MsmpClientResponse:
-        """Return all available endpoints.
+        """Return all available endpoints, calling them concurrently.
 
-        Raises MsmpRequestError if any server's answer is not valid.
+        Raises if the server status fails or the connection is lost. Any other
+        endpoint that fails is None in the response.
         """
+        try:
+            async with asyncio.TaskGroup() as tg:
+
+                def optional[T](
+                    getter: Callable[[], Awaitable[T]],
+                ) -> asyncio.Task[T | None]:
+                    return tg.create_task(_none_on_error(getter))
+
+                status = tg.create_task(self.get_server_status())
+                game_rules = optional(self.get_game_rules)
+                allowlist = optional(self.get_allowlist)
+                bans = optional(self.get_bans)
+                ip_bans = optional(self.get_ip_bans)
+                players = optional(self.get_players)
+                operators = optional(self.get_operators)
+                player_idle_timeout = optional(self.get_player_idle_timeout)
+                allow_flight = optional(self.get_allow_flight)
+                spawn_protection_radius = optional(self.get_spawn_protection_radius)
+                force_game_mode = optional(self.get_force_game_mode)
+                game_mode = optional(self.get_game_mode)
+                view_distance = optional(self.get_view_distance)
+                simulation_distance = optional(self.get_simulation_distance)
+                accept_transfers = optional(self.get_accept_transfers)
+                status_heartbeat_interval = optional(self.get_status_heartbeat_interval)
+                operator_user_permission_level = optional(
+                    self.get_operator_user_permission_level
+                )
+                hide_online_players = optional(self.get_hide_online_players)
+                status_replies = optional(self.get_status_replies)
+                entity_broadcast_range = optional(self.get_entity_broadcast_range)
+                autosave = optional(self.get_autosave)
+                difficulty = optional(self.get_difficulty)
+                enforce_allowlist = optional(self.get_enforce_allowlist)
+                use_allowlist = optional(self.get_use_allowlist)
+                max_players = optional(self.get_max_players)
+                pause_when_empty_seconds = optional(self.get_pause_when_empty_seconds)
+        except* MsmpError as group:
+            # Only the status task can raise an MsmpError
+            raise group.exceptions[0] from None
+
+        if not self.connected:
+            raise MsmpConnectionError("Connection lost during the poll")
+
         return MsmpClientResponse(
-            server_status=await self.get_server_status(),
-            game_rules=await self.get_game_rules(),
-            allowlist=await self.get_allowlist(),
-            bans=await self.get_bans(),
-            ip_bans=await self.get_ip_bans(),
-            players=await self.get_players(),
-            operators=await self.get_operators(),
+            server_status=status.result(),
+            game_rules=game_rules.result(),
+            allowlist=allowlist.result(),
+            bans=bans.result(),
+            ip_bans=ip_bans.result(),
+            players=players.result(),
+            operators=operators.result(),
             server_settings=MsmpServerSettings(
-                player_idle_timeout=await self.get_player_idle_timeout(),
-                allow_flight=await self.get_allow_flight(),
-                spawn_protection_radius=await self.get_spawn_protection_radius(),
-                force_game_mode=await self.get_force_game_mode(),
-                game_mode=await self.get_game_mode(),
-                view_distance=await self.get_view_distance(),
-                simulation_distance=await self.get_simulation_distance(),
-                accept_transfers=await self.get_accept_transfers(),
-                status_heartbeat_interval=await self.get_status_heartbeat_interval(),
-                operator_user_permission_level=await self.get_operator_user_permission_level(),
-                hide_online_players=await self.get_hide_online_players(),
-                status_replies=await self.get_status_replies(),
-                entity_broadcast_range=await self.get_entity_broadcast_range(),
-                autosave=await self.get_autosave(),
-                difficulty=await self.get_difficulty(),
-                enforce_allowlist=await self.get_enforce_allowlist(),
-                use_allowlist=await self.get_use_allowlist(),
-                max_players=await self.get_max_players(),
-                pause_when_empty_seconds=await self.get_pause_when_empty_seconds(),
+                player_idle_timeout=player_idle_timeout.result(),
+                allow_flight=allow_flight.result(),
+                spawn_protection_radius=spawn_protection_radius.result(),
+                force_game_mode=force_game_mode.result(),
+                game_mode=game_mode.result(),
+                view_distance=view_distance.result(),
+                simulation_distance=simulation_distance.result(),
+                accept_transfers=accept_transfers.result(),
+                status_heartbeat_interval=status_heartbeat_interval.result(),
+                operator_user_permission_level=operator_user_permission_level.result(),
+                hide_online_players=hide_online_players.result(),
+                status_replies=status_replies.result(),
+                entity_broadcast_range=entity_broadcast_range.result(),
+                autosave=autosave.result(),
+                difficulty=difficulty.result(),
+                enforce_allowlist=enforce_allowlist.result(),
+                use_allowlist=use_allowlist.result(),
+                max_players=max_players.result(),
+                pause_when_empty_seconds=pause_when_empty_seconds.result(),
             ),
         )
 
