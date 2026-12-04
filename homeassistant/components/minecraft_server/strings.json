@@ -31,6 +31,9 @@
         "data": {
           "management_secret": "Management secret"
         },
+        "data_description": {
+          "management_secret": "The new secret for the management server."
+        },
         "description": "The MSMP server rejected the secret, please reenter a valid secret.",
         "title": "Reauthenticate Minecraft Server"
       },
