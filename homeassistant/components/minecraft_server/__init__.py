@@ -86,9 +86,6 @@ async def async_unload_entry(
     hass: HomeAssistant, config_entry: MinecraftServerConfigEntry
 ) -> bool:
     """Unload Minecraft Server config entry."""
-    # if config_entry.runtime_data.management is not None:
-    #     await config_entry.runtime_data.management.client.close()
-
     return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
 
 
