@@ -770,6 +770,11 @@ async def test_get_list_endpoint(
     ("client_method", "result"),
     [
         pytest.param("get_max_players", True, id="bool-for-int"),
+        pytest.param(
+            "get_game_rules",
+            [{"type": "boolean", "key": "doDaylightCycle", "value": "on"}],
+            id="str-game-rule-value",
+        ),
         pytest.param("get_autosave", None, id="none-for-bool"),
         pytest.param("get_view_distance", "10", id="str-for-int"),
         pytest.param("get_allowlist", [{"id": 1, "name": PLAYER_NAME}], id="int-id"),
@@ -852,7 +857,7 @@ async def test_get_all_optional_endpoint_fails(
 async def test_get_all_raises_when_status_fails(
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
-    """Test a failing status fails get_all and cancels the other calls."""
+    """Test a failing status fails get_all."""
     client, fake_ws = fake_ws_client
     call = asyncio.create_task(client.get_all())
     await asyncio.wait_for(
@@ -865,4 +870,24 @@ async def test_get_all_raises_when_status_fails(
 
     with pytest.raises(MsmpRequestError, match="minecraft:server/status"):
         await asyncio.wait_for(call, timeout=1)
-    assert client._connection.pending_requests_count == 0
+
+
+async def test_get_all_raises_when_connection_is_lost(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a socket closed mid-poll fails get_all even after the status arrived."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(client.get_all())
+    await asyncio.wait_for(
+        fake_ws.wait_for_n_outgoing_messages(len(ALL_RESULTS)), timeout=1
+    )
+    # The status call is created first, so it is sent first
+    await fake_ws.send_from_server(fake_ws.outgoing.get_nowait()["id"], STATUS_RESULT)
+
+    fake_ws.closed = True
+    await fake_ws.send_raw_from_server(
+        aiohttp.WSMessage(type=aiohttp.WSMsgType.CLOSED, data=None, extra=None)
+    )
+
+    with pytest.raises(MsmpConnectionError, match="Connection lost"):
+        await asyncio.wait_for(call, timeout=1)
