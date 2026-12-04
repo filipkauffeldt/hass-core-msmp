@@ -453,6 +453,17 @@ class MinecraftServerManagementSensorEntity(
 ):
     """Representation of a Minecraft Server sensor fed by MSMP."""
 
+    # Ban reasons and IP addresses must not end up in the database
+    _unrecorded_attributes = frozenset(
+        {
+            ATTR_ALLOWLIST,
+            ATTR_BANS,
+            ATTR_GAME_RULES,
+            ATTR_IP_BANS,
+            ATTR_OPERATORS,
+            ATTR_PLAYERS,
+        }
+    )
     entity_description: MinecraftServerManagementSensorEntityDescription
 
     def __init__(
