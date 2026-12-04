@@ -58,6 +58,7 @@ MANAGEMENT_BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="accept_transfers",
         data_fn=lambda data: data.server_settings.accept_transfers,
         is_on_fn=lambda setting: setting.accept_transfers,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
@@ -65,27 +66,28 @@ MANAGEMENT_BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="allow_flight",
         data_fn=lambda data: data.server_settings.allow_flight,
         is_on_fn=lambda setting: setting.allow_flight,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
         key="autosave",
         translation_key="autosave",
         data_fn=lambda data: data.server_settings.autosave,
         is_on_fn=lambda setting: setting.enabled,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
         key="enforce_allowlist",
         translation_key="enforce_allowlist",
         data_fn=lambda data: data.server_settings.enforce_allowlist,
         is_on_fn=lambda setting: setting.enforced,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
         key="force_game_mode",
         translation_key="force_game_mode",
         data_fn=lambda data: data.server_settings.force_game_mode,
         is_on_fn=lambda setting: setting.force,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
@@ -93,6 +95,7 @@ MANAGEMENT_BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="hide_online_players",
         data_fn=lambda data: data.server_settings.hide_online_players,
         is_on_fn=lambda setting: setting.hide_online_players,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
@@ -100,6 +103,7 @@ MANAGEMENT_BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="status_replies",
         data_fn=lambda data: data.server_settings.status_replies,
         is_on_fn=lambda setting: setting.status_replies,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementBinarySensorEntityDescription(
@@ -107,7 +111,7 @@ MANAGEMENT_BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="use_allowlist",
         data_fn=lambda data: data.server_settings.use_allowlist,
         is_on_fn=lambda setting: setting.used,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 ]
 

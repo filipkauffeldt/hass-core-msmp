@@ -26,6 +26,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from .const import (
     TEST_BEDROCK_STATUS_RESPONSE,
@@ -35,8 +36,6 @@ from .const import (
 )
 
 from tests.common import MockConfigEntry, async_fire_time_changed
-
-pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
 ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_allowlist"
 AUTOSAVE_ENTITY = "binary_sensor.mc_dummyserver_com_25566_autosave"
@@ -72,17 +71,22 @@ async def _async_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> No
 
 @pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
 async def test_msmp_entities(
-    hass: HomeAssistant, msmp_mock_config_entry: MockConfigEntry
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    msmp_mock_config_entry: MockConfigEntry,
 ) -> None:
     """With MSMP configured, the MSMP entities show the values from MSMP."""
     await _async_set_up(hass, msmp_mock_config_entry)
 
     assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
+    assert entity_registry.async_get(GAME_MODE_ENTITY).disabled_by is None
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
-@pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
+@pytest.mark.usefixtures(
+    "mock_java_server", "mock_msmp_client", "entity_registry_enabled_by_default"
+)
 @pytest.mark.parametrize(
     ("entity_id", "state", "attributes"),
     [

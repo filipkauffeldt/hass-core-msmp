@@ -224,6 +224,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.game_rules,
         value_fn=lambda game_rules: len(game_rules.rules),
         attributes_fn=get_extra_state_attributes_game_rules,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -232,6 +233,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.player_idle_timeout,
         value_fn=lambda setting: setting.player_idle_timeout,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -240,6 +242,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.spawn_protection_radius,
         value_fn=lambda setting: setting.radius,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -248,7 +251,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.game_mode,
         value_fn=lambda setting: setting.game_mode,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_VIEW_DISTANCE,
@@ -256,7 +259,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.view_distance,
         value_fn=lambda setting: setting.distance,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SIMULATION_DISTANCE,
@@ -264,7 +267,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.simulation_distance,
         value_fn=lambda setting: setting.distance,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
@@ -273,6 +276,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.status_heartbeat_interval,
         value_fn=lambda setting: setting.interval,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -281,6 +285,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.operator_user_permission_level,
         value_fn=lambda setting: setting.level,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -290,6 +295,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.entity_broadcast_range,
         value_fn=lambda setting: setting.percentage,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
@@ -300,7 +306,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=lambda entries: get_extra_state_attributes_entries(
             ATTR_ALLOWLIST, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_BANS,
@@ -310,7 +315,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=lambda entries: get_extra_state_attributes_entries(
             ATTR_BANS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_IP_BANS,
@@ -320,7 +324,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=lambda entries: get_extra_state_attributes_entries(
             ATTR_IP_BANS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYERS,
@@ -331,7 +334,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=lambda entries: get_extra_state_attributes_entries(
             ATTR_PLAYERS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_OPERATORS,
@@ -341,7 +343,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=lambda entries: get_extra_state_attributes_entries(
             ATTR_OPERATORS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_DIFFICULTY,
@@ -351,7 +352,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.difficulty,
         value_fn=lambda setting: setting.difficulty,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_MAX_PLAYERS,
@@ -360,7 +361,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.max_players,
         value_fn=lambda setting: setting.max_players,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS,
@@ -369,6 +370,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         data_fn=lambda data: data.server_settings.pause_when_empty_seconds,
         value_fn=lambda setting: setting.seconds,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
 ]
