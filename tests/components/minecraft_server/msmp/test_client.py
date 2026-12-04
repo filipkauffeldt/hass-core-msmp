@@ -395,7 +395,9 @@ async def test_get_game_rules_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected game rules response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:gamerules response"
+    ):
         await asyncio.wait_for(call, timeout=1)
 
 
@@ -434,7 +436,9 @@ async def test_get_game_mode_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server game mode response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:serversettings/game_mode response"
+    ):
         await asyncio.wait_for(game_mode_call, timeout=1)
 
 
@@ -457,7 +461,10 @@ async def test_get_difficulty_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server difficulty response"):
+    with pytest.raises(
+        MsmpRequestError,
+        match="Unexpected minecraft:serversettings/difficulty response",
+    ):
         await asyncio.wait_for(difficulty_call, timeout=1)
 
 
@@ -493,7 +500,9 @@ async def test_get_server_status_raises_request_error_when_result_is_malformed(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server status response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:server/status response"
+    ):
         await asyncio.wait_for(status_call, timeout=1)
 
 
@@ -724,6 +733,37 @@ async def test_get_list_endpoint(
 
     assert request["method"] == method
     assert await asyncio.wait_for(call, timeout=1) == expected
+
+
+@pytest.mark.parametrize(
+    ("client_method", "result"),
+    [
+        pytest.param("get_max_players", True, id="bool-for-int"),
+        pytest.param("get_autosave", None, id="none-for-bool"),
+        pytest.param("get_view_distance", "10", id="str-for-int"),
+        pytest.param("get_allowlist", [{"id": 1, "name": PLAYER_NAME}], id="int-id"),
+        pytest.param("get_bans", [{"reason": "Griefing"}], id="ban-without-player"),
+        pytest.param(
+            "get_operators",
+            [{**OPERATOR_RESULT, "permissionLevel": "4"}],
+            id="operator-level-str",
+        ),
+    ],
+)
+async def test_getter_rejects_invalid_result(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+    client_method: str,
+    result: Any,
+) -> None:
+    """Test a result of the wrong type is a request error."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(getattr(client, client_method)())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], result)
+
+    with pytest.raises(MsmpRequestError, match=f"Unexpected {request['method']}"):
+        await asyncio.wait_for(call, timeout=1)
 
 
 async def test_get_all_returns_every_endpoint(

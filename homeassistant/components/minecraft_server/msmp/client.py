@@ -3,6 +3,7 @@
 This module must not import anything from Home Assistant.
 """
 
+from collections.abc import Callable
 from typing import Any, Self
 
 import aiohttp
@@ -75,194 +76,190 @@ class MsmpClient:
         """
         return await self._connection.call(method, params)
 
-    async def get_server_status(self) -> MsmpServerStatus:
-        """Return the state of the server.
+    async def _get[T](self, method: str, parse: Callable[[Any], T]) -> T:
+        """Call a method and parse its result.
 
-        Raises MsmpRequestError if the server's answer is not a valid status.
+        Raises MsmpRequestError if the result does not have the expected shape.
         """
-        result = await self.call("minecraft:server/status")
-
+        result = await self.call(method)
         try:
-            return MsmpServerStatus.from_result(result)
-        except (KeyError, TypeError) as err:
-            raise MsmpRequestError(
-                f"Unexpected server status response: {result!r}"
-            ) from err
+            return parse(result)
+        except (KeyError, TypeError, ValueError) as err:
+            raise MsmpRequestError(f"Unexpected {method} response: {result!r}") from err
+
+    async def get_server_status(self) -> MsmpServerStatus:
+        """Return the state of the server."""
+        return await self._get("minecraft:server/status", MsmpServerStatus.from_result)
 
     async def get_game_rules(self) -> MsmpGameRules:
         """Return the server's game rules."""
-        result = await self.call("minecraft:gamerules")
-
-        try:
-            return MsmpGameRules.from_result(result)
-        except (KeyError, TypeError) as err:
-            raise MsmpRequestError(
-                f"Unexpected game rules response: {result!r}"
-            ) from err
+        return await self._get("minecraft:gamerules", MsmpGameRules.from_result)
 
     async def get_allowlist(self) -> list[MsmpPlayer]:
         """Return the players on the allowlist."""
-        result = await self.call("minecraft:allowlist")
-
-        return [MsmpPlayer.from_result(player) for player in result]
+        return await self._get(
+            "minecraft:allowlist",
+            lambda result: [MsmpPlayer.from_result(entry) for entry in result],
+        )
 
     async def get_bans(self) -> list[MsmpUserBan]:
         """Return the banned players."""
-        result = await self.call("minecraft:bans")
-
-        return [MsmpUserBan.from_result(ban) for ban in result]
+        return await self._get(
+            "minecraft:bans",
+            lambda result: [MsmpUserBan.from_result(entry) for entry in result],
+        )
 
     async def get_ip_bans(self) -> list[MsmpIpBan]:
         """Return the banned IP addresses."""
-        result = await self.call("minecraft:ip_bans")
-
-        return [MsmpIpBan.from_result(ip_ban) for ip_ban in result]
+        return await self._get(
+            "minecraft:ip_bans",
+            lambda result: [MsmpIpBan.from_result(entry) for entry in result],
+        )
 
     async def get_players(self) -> list[MsmpPlayer]:
         """Return the connected players."""
-        result = await self.call("minecraft:players")
-
-        return [MsmpPlayer.from_result(player) for player in result]
+        return await self._get(
+            "minecraft:players",
+            lambda result: [MsmpPlayer.from_result(entry) for entry in result],
+        )
 
     async def get_operators(self) -> list[MsmpOperator]:
         """Return the server's operators."""
-        result = await self.call("minecraft:operators")
-
-        return [MsmpOperator.from_result(operator) for operator in result]
+        return await self._get(
+            "minecraft:operators",
+            lambda result: [MsmpOperator.from_result(entry) for entry in result],
+        )
 
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
         """Return the number of seconds a player can be inactive before being kicked."""
-        result = await self.call("minecraft:serversettings/player_idle_timeout")
-
-        return MsmpPlayerIdleTimeout.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/player_idle_timeout",
+            MsmpPlayerIdleTimeout.from_result,
+        )
 
     async def get_allow_flight(self) -> MsmpAllowFlight:
         """Return whether players are allowed to fly in survival."""
-        result = await self.call("minecraft:serversettings/allow_flight")
-
-        return MsmpAllowFlight.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/allow_flight", MsmpAllowFlight.from_result
+        )
 
     async def get_spawn_protection_radius(self) -> MsmpSpawnProtectionRadius:
         """Return the spawn protection radius."""
-        result = await self.call("minecraft:serversettings/spawn_protection_radius")
-
-        return MsmpSpawnProtectionRadius.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/spawn_protection_radius",
+            MsmpSpawnProtectionRadius.from_result,
+        )
 
     async def get_force_game_mode(self) -> MsmpForceGameMode:
         """Return whether players are forced to use the server's default game mode."""
-        result = await self.call("minecraft:serversettings/force_game_mode")
-
-        return MsmpForceGameMode.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/force_game_mode", MsmpForceGameMode.from_result
+        )
 
     async def get_game_mode(self) -> MsmpGameMode:
         """Return the game mode.
 
         Raises MsmpRequestError if the server's answer is not a valid game mode.
         """
-        result = await self.call("minecraft:serversettings/game_mode")
-
-        try:
-            return MsmpGameMode.from_result(result)
-        except (KeyError, TypeError, ValueError) as err:
-            raise MsmpRequestError(
-                f"Unexpected server game mode response: {result!r}"
-            ) from err
+        return await self._get(
+            "minecraft:serversettings/game_mode", MsmpGameMode.from_result
+        )
 
     async def get_view_distance(self) -> MsmpViewDistance:
         """Return server's view distance in chunks."""
-        result = await self.call("minecraft:serversettings/view_distance")
-
-        return MsmpViewDistance.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/view_distance", MsmpViewDistance.from_result
+        )
 
     async def get_simulation_distance(self) -> MsmpSimulationDistance:
         """Return server's simulation distance in chunks."""
-        result = await self.call("minecraft:serversettings/simulation_distance")
-
-        return MsmpSimulationDistance.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/simulation_distance",
+            MsmpSimulationDistance.from_result,
+        )
 
     async def get_accept_transfers(self) -> MsmpAcceptTransfers:
         """Return whether player transfers from other servers are accepted."""
-        result = await self.call("minecraft:serversettings/accept_transfers")
-
-        return MsmpAcceptTransfers.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/accept_transfers", MsmpAcceptTransfers.from_result
+        )
 
     async def get_status_heartbeat_interval(self) -> MsmpStatusHeartbeatInterval:
         """Return the status heartbeat interval in seconds."""
-        result = await self.call("minecraft:serversettings/status_heartbeat_interval")
-
-        return MsmpStatusHeartbeatInterval.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/status_heartbeat_interval",
+            MsmpStatusHeartbeatInterval.from_result,
+        )
 
     async def get_operator_user_permission_level(
         self,
     ) -> MsmpOperatorUserPermissionLevel:
         """Return the permission level assigned to server operators."""
-        result = await self.call(
-            "minecraft:serversettings/operator_user_permission_level"
+        return await self._get(
+            "minecraft:serversettings/operator_user_permission_level",
+            MsmpOperatorUserPermissionLevel.from_result,
         )
-
-        return MsmpOperatorUserPermissionLevel.from_result(result)
 
     async def get_hide_online_players(self) -> MsmpHideOnlinePlayers:
         """Return whether online players are hidden in the server status."""
-        result = await self.call("minecraft:serversettings/hide_online_players")
-
-        return MsmpHideOnlinePlayers.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/hide_online_players",
+            MsmpHideOnlinePlayers.from_result,
+        )
 
     async def get_status_replies(self) -> MsmpStatusReplies:
         """Return whether the server responds to status requests."""
-        result = await self.call("minecraft:serversettings/status_replies")
-
-        return MsmpStatusReplies.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/status_replies", MsmpStatusReplies.from_result
+        )
 
     async def get_entity_broadcast_range(self) -> MsmpEntityBroadcastRange:
         """Return the entity broadcast range percentage."""
-        result = await self.call("minecraft:serversettings/entity_broadcast_range")
-
-        return MsmpEntityBroadcastRange.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/entity_broadcast_range",
+            MsmpEntityBroadcastRange.from_result,
+        )
 
     async def get_autosave(self) -> MsmpAutosave:
         """Return whether automatic world saving is enabled."""
-        result = await self.call("minecraft:serversettings/autosave")
-
-        return MsmpAutosave.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/autosave", MsmpAutosave.from_result
+        )
 
     async def get_difficulty(self) -> MsmpDifficulty:
         """Return the difficulty level.
 
         Raises MsmpRequestError if the server's answer is not a valid difficulty.
         """
-        result = await self.call("minecraft:serversettings/difficulty")
-
-        try:
-            return MsmpDifficulty.from_result(result)
-        except (TypeError, ValueError) as err:
-            raise MsmpRequestError(
-                f"Unexpected server difficulty response: {result!r}"
-            ) from err
+        return await self._get(
+            "minecraft:serversettings/difficulty", MsmpDifficulty.from_result
+        )
 
     async def get_enforce_allowlist(self) -> MsmpEnforceAllowlist:
         """Return whether the allowlist is enforced."""
-        result = await self.call("minecraft:serversettings/enforce_allowlist")
-
-        return MsmpEnforceAllowlist.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/enforce_allowlist",
+            MsmpEnforceAllowlist.from_result,
+        )
 
     async def get_use_allowlist(self) -> MsmpUseAllowlist:
         """Return whether the allowlist is used."""
-        result = await self.call("minecraft:serversettings/use_allowlist")
-
-        return MsmpUseAllowlist.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/use_allowlist", MsmpUseAllowlist.from_result
+        )
 
     async def get_max_players(self) -> MsmpMaxPlayers:
         """Return the maximum number of players allowed on the server."""
-        result = await self.call("minecraft:serversettings/max_players")
-
-        return MsmpMaxPlayers.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/max_players", MsmpMaxPlayers.from_result
+        )
 
     async def get_pause_when_empty_seconds(self) -> MsmpPauseWhenEmptySeconds:
         """Return the seconds before the game pauses when no players are online."""
-        result = await self.call("minecraft:serversettings/pause_when_empty_seconds")
-
-        return MsmpPauseWhenEmptySeconds.from_result(result)
+        return await self._get(
+            "minecraft:serversettings/pause_when_empty_seconds",
+            MsmpPauseWhenEmptySeconds.from_result,
+        )
 
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.

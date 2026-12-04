@@ -8,6 +8,24 @@ from enum import StrEnum
 from typing import Any, Self
 
 
+def _as_int(value: Any) -> int:
+    if type(value) is not int:
+        raise TypeError(f"Expected an int, got {value!r}")
+    return value
+
+
+def _as_bool(value: Any) -> bool:
+    if type(value) is not bool:
+        raise TypeError(f"Expected a bool, got {value!r}")
+    return value
+
+
+def _as_str(value: Any) -> str:
+    if type(value) is not str:
+        raise TypeError(f"Expected a str, got {value!r}")
+    return value
+
+
 @dataclass
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
@@ -58,7 +76,13 @@ class MsmpGameRule:
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a game rule from its JSON representation."""
-        return cls(type=result["type"], key=result["key"], value=result["value"])
+        if type(result["value"]) not in (bool, int):
+            raise TypeError(f"Expected a bool or an int, got {result['value']!r}")
+        return cls(
+            type=_as_str(result["type"]),
+            key=_as_str(result["key"]),
+            value=result["value"],
+        )
 
 
 @dataclass
@@ -83,7 +107,7 @@ class MsmpPlayer:
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a player from its JSON representation."""
-        return cls(id=result["id"], name=result["name"])
+        return cls(id=_as_str(result["id"]), name=_as_str(result["name"]))
 
 
 @dataclass
@@ -99,8 +123,8 @@ class MsmpOperator:
         """Build an operator from its JSON representation."""
         return cls(
             player=MsmpPlayer.from_result(result["player"]),
-            permission_level=result["permissionLevel"],
-            bypasses_player_limit=result["bypassesPlayerLimit"],
+            permission_level=_as_int(result["permissionLevel"]),
+            bypasses_player_limit=_as_bool(result["bypassesPlayerLimit"]),
         )
 
 
@@ -118,9 +142,9 @@ class MsmpUserBan:
         """Build a banned player from its JSON representation."""
         return cls(
             player=MsmpPlayer.from_result(result["player"]),
-            reason=result["reason"],
-            source=result["source"],
-            expires=result["expires"],
+            reason=_as_str(result["reason"]),
+            source=_as_str(result["source"]),
+            expires=_as_str(result["expires"]),
         )
 
 
@@ -137,10 +161,10 @@ class MsmpIpBan:
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a banned IP address from its JSON representation."""
         return cls(
-            ip=result["ip"],
-            reason=result["reason"],
-            source=result["source"],
-            expires=result["expires"],
+            ip=_as_str(result["ip"]),
+            reason=_as_str(result["reason"]),
+            source=_as_str(result["source"]),
+            expires=_as_str(result["expires"]),
         )
 
 
@@ -157,9 +181,9 @@ class MsmpServerStatus:
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build the status from the method's result."""
         return cls(
-            started=result["started"],
-            version_name=result["version"]["name"],
-            protocol_version=result["version"]["protocol"],
+            started=_as_bool(result["started"]),
+            version_name=_as_str(result["version"]["name"]),
+            protocol_version=_as_int(result["version"]["protocol"]),
             players=[MsmpPlayer.from_result(player) for player in result["players"]]
             if "players" in result
             else [],
@@ -199,7 +223,7 @@ class MsmpPlayerIdleTimeout:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the player idle timeout from the method's result."""
-        return cls(player_idle_timeout=result)
+        return cls(player_idle_timeout=_as_int(result))
 
 
 @dataclass
@@ -211,7 +235,7 @@ class MsmpAllowFlight:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the allow_flight from the method's result."""
-        return cls(allow_flight=result)
+        return cls(allow_flight=_as_bool(result))
 
 
 @dataclass
@@ -223,7 +247,7 @@ class MsmpSpawnProtectionRadius:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the spawn protection radius from the method's result."""
-        return cls(radius=result)
+        return cls(radius=_as_int(result))
 
 
 @dataclass
@@ -235,7 +259,7 @@ class MsmpForceGameMode:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the force_game_mode from the method's result."""
-        return cls(force=result)
+        return cls(force=_as_bool(result))
 
 
 @dataclass
@@ -247,7 +271,7 @@ class MsmpViewDistance:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the view distance from the method's result."""
-        return cls(distance=result)
+        return cls(distance=_as_int(result))
 
 
 @dataclass
@@ -259,7 +283,7 @@ class MsmpSimulationDistance:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the simulation distance from the method's result."""
-        return cls(distance=result)
+        return cls(distance=_as_int(result))
 
 
 @dataclass
@@ -271,7 +295,7 @@ class MsmpAcceptTransfers:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the accept_transfers from the method's result."""
-        return cls(accept_transfers=result)
+        return cls(accept_transfers=_as_bool(result))
 
 
 @dataclass
@@ -283,7 +307,7 @@ class MsmpStatusHeartbeatInterval:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the status heartbeat interval from the method's result."""
-        return cls(interval=result)
+        return cls(interval=_as_int(result))
 
 
 @dataclass
@@ -295,7 +319,7 @@ class MsmpOperatorUserPermissionLevel:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the operator user permission level from the method's result."""
-        return cls(level=result)
+        return cls(level=_as_int(result))
 
 
 @dataclass
@@ -307,7 +331,7 @@ class MsmpHideOnlinePlayers:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the hide online players setting from the method's result."""
-        return cls(hide_online_players=result)
+        return cls(hide_online_players=_as_bool(result))
 
 
 @dataclass
@@ -319,7 +343,7 @@ class MsmpStatusReplies:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the status replies setting from the method's result."""
-        return cls(status_replies=result)
+        return cls(status_replies=_as_bool(result))
 
 
 @dataclass
@@ -331,7 +355,7 @@ class MsmpEntityBroadcastRange:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the entity broadcast range from the method's result."""
-        return cls(percentage=result)
+        return cls(percentage=_as_int(result))
 
 
 @dataclass
@@ -343,7 +367,7 @@ class MsmpAutosave:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the autosave setting from the method's result."""
-        return cls(enabled=result)
+        return cls(enabled=_as_bool(result))
 
 
 class MsmpDifficultyName(StrEnum):
@@ -379,7 +403,7 @@ class MsmpEnforceAllowlist:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the enforce allowlist setting from the method's result."""
-        return cls(enforced=result)
+        return cls(enforced=_as_bool(result))
 
 
 @dataclass
@@ -391,7 +415,7 @@ class MsmpUseAllowlist:
     @classmethod
     def from_result(cls, result: bool) -> Self:
         """Build the use allowlist setting from the method's result."""
-        return cls(used=result)
+        return cls(used=_as_bool(result))
 
 
 @dataclass
@@ -403,7 +427,7 @@ class MsmpMaxPlayers:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the maximum number of players from the method's result."""
-        return cls(max_players=result)
+        return cls(max_players=_as_int(result))
 
 
 @dataclass
@@ -415,4 +439,4 @@ class MsmpPauseWhenEmptySeconds:
     @classmethod
     def from_result(cls, result: int) -> Self:
         """Build the pause when empty setting from the method's result."""
-        return cls(seconds=result)
+        return cls(seconds=_as_int(result))
