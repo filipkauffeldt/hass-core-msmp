@@ -12,8 +12,8 @@ from typing import Any, Self
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
 
-    server_status: MsmpServerStatus
-    server_settings: MsmpServerSettings
+    server_status: MsmpServerStatus | None = None
+    server_settings: MsmpServerSettings | None = None
     game_rules: MsmpGameRules | None = None
 
 
@@ -21,15 +21,15 @@ class MsmpClientResponse:
 class MsmpServerSettings:
     """The `minecraft:serversettings` group contains many endpoints; this class groups those together."""
 
-    player_idle_timeout: MsmpPlayerIdleTimeout
-    allow_flight: MsmpAllowFlight
-    spawn_protection_radius: MsmpSpawnProtectionRadius
-    force_game_mode: MsmpForceGameMode
-    game_mode: MsmpGameMode
-    view_distance: MsmpViewDistance
-    simulation_distance: MsmpSimulationDistance
-    accept_transfers: MsmpAcceptTransfers
-    status_heartbeat_interval: MsmpStatusHeartbeatInterval
+    player_idle_timeout: MsmpPlayerIdleTimeout | None = None
+    allow_flight: MsmpAllowFlight | None = None
+    spawn_protection_radius: MsmpSpawnProtectionRadius | None = None
+    force_game_mode: MsmpForceGameMode | None = None
+    game_mode: MsmpGameMode | None = None
+    view_distance: MsmpViewDistance | None = None
+    simulation_distance: MsmpSimulationDistance | None = None
+    accept_transfers: MsmpAcceptTransfers | None = None
+    status_heartbeat_interval: MsmpStatusHeartbeatInterval | None = None
     operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
     hide_online_players: MsmpHideOnlinePlayers | None = None
     status_replies: MsmpStatusReplies | None = None
