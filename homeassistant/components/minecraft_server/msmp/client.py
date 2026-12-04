@@ -9,10 +9,23 @@ import aiohttp
 
 from .exceptions import MsmpRequestError
 from .models import (
+    MsmpAcceptTransfers,
+    MsmpAllowFlight,
     MsmpClientResponse,
+    MsmpEntityBroadcastRange,
+    MsmpForceGameMode,
     MsmpGameMode,
+    MsmpGameRules,
+    MsmpHideOnlinePlayers,
+    MsmpOperatorUserPermissionLevel,
+    MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
+    MsmpSimulationDistance,
+    MsmpSpawnProtectionRadius,
+    MsmpStatusHeartbeatInterval,
+    MsmpStatusReplies,
+    MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
 
@@ -66,6 +79,41 @@ class MsmpClient:
                 f"Unexpected server status response: {result!r}"
             ) from err
 
+    async def get_game_rules(self) -> MsmpGameRules:
+        """Return the server's game rules."""
+        result = await self.call("minecraft:gamerules")
+
+        try:
+            return MsmpGameRules.from_result(result)
+        except (KeyError, TypeError) as err:
+            raise MsmpRequestError(
+                f"Unexpected game rules response: {result!r}"
+            ) from err
+
+    async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
+        """Return the number of seconds a player can be inactive before being kicked."""
+        result = await self.call("minecraft:serversettings/player_idle_timeout")
+
+        return MsmpPlayerIdleTimeout.from_result(result)
+
+    async def get_allow_flight(self) -> MsmpAllowFlight:
+        """Return whether players are allowed to fly in survival."""
+        result = await self.call("minecraft:serversettings/allow_flight")
+
+        return MsmpAllowFlight.from_result(result)
+
+    async def get_spawn_protection_radius(self) -> MsmpSpawnProtectionRadius:
+        """Return the spawn protection radius."""
+        result = await self.call("minecraft:serversettings/spawn_protection_radius")
+
+        return MsmpSpawnProtectionRadius.from_result(result)
+
+    async def get_force_game_mode(self) -> MsmpForceGameMode:
+        """Return whether players are forced to use the server's default game mode."""
+        result = await self.call("minecraft:serversettings/force_game_mode")
+
+        return MsmpForceGameMode.from_result(result)
+
     async def get_game_mode(self) -> MsmpGameMode:
         """Return the game mode.
 
@@ -75,10 +123,62 @@ class MsmpClient:
 
         try:
             return MsmpGameMode.from_result(result)
-        except ValueError as err:
+        except (KeyError, TypeError, ValueError) as err:
             raise MsmpRequestError(
                 f"Unexpected server game mode response: {result!r}"
             ) from err
+
+    async def get_view_distance(self) -> MsmpViewDistance:
+        """Return server's view distance in chunks."""
+        result = await self.call("minecraft:serversettings/view_distance")
+
+        return MsmpViewDistance.from_result(result)
+
+    async def get_simulation_distance(self) -> MsmpSimulationDistance:
+        """Return server's simulation distance in chunks."""
+        result = await self.call("minecraft:serversettings/simulation_distance")
+
+        return MsmpSimulationDistance.from_result(result)
+
+    async def get_accept_transfers(self) -> MsmpAcceptTransfers:
+        """Return whether player transfers from other servers are accepted."""
+        result = await self.call("minecraft:serversettings/accept_transfers")
+
+        return MsmpAcceptTransfers.from_result(result)
+
+    async def get_status_heartbeat_interval(self) -> MsmpStatusHeartbeatInterval:
+        """Return the status heartbeat interval in seconds."""
+        result = await self.call("minecraft:serversettings/status_heartbeat_interval")
+
+        return MsmpStatusHeartbeatInterval.from_result(result)
+
+    async def get_operator_user_permission_level(
+        self,
+    ) -> MsmpOperatorUserPermissionLevel:
+        """Return the permission level assigned to server operators."""
+        result = await self.call(
+            "minecraft:serversettings/operator_user_permission_level"
+        )
+
+        return MsmpOperatorUserPermissionLevel.from_result(result)
+
+    async def get_hide_online_players(self) -> MsmpHideOnlinePlayers:
+        """Return whether online players are hidden in the server status."""
+        result = await self.call("minecraft:serversettings/hide_online_players")
+
+        return MsmpHideOnlinePlayers.from_result(result)
+
+    async def get_status_replies(self) -> MsmpStatusReplies:
+        """Return whether the server responds to status requests."""
+        result = await self.call("minecraft:serversettings/status_replies")
+
+        return MsmpStatusReplies.from_result(result)
+
+    async def get_entity_broadcast_range(self) -> MsmpEntityBroadcastRange:
+        """Return the entity broadcast range percentage."""
+        result = await self.call("minecraft:serversettings/entity_broadcast_range")
+
+        return MsmpEntityBroadcastRange.from_result(result)
 
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints.
@@ -87,7 +187,22 @@ class MsmpClient:
         """
         return MsmpClientResponse(
             server_status=await self.get_server_status(),
-            server_settings=MsmpServerSettings(game_mode=await self.get_game_mode()),
+            game_rules=await self.get_game_rules(),
+            server_settings=MsmpServerSettings(
+                player_idle_timeout=await self.get_player_idle_timeout(),
+                allow_flight=await self.get_allow_flight(),
+                spawn_protection_radius=await self.get_spawn_protection_radius(),
+                force_game_mode=await self.get_force_game_mode(),
+                game_mode=await self.get_game_mode(),
+                view_distance=await self.get_view_distance(),
+                simulation_distance=await self.get_simulation_distance(),
+                accept_transfers=await self.get_accept_transfers(),
+                status_heartbeat_interval=await self.get_status_heartbeat_interval(),
+                operator_user_permission_level=await self.get_operator_user_permission_level(),
+                hide_online_players=await self.get_hide_online_players(),
+                status_replies=await self.get_status_replies(),
+                entity_broadcast_range=await self.get_entity_broadcast_range(),
+            ),
         )
 
     async def close(self) -> None:
