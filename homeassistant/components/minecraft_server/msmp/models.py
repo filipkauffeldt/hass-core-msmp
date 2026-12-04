@@ -26,6 +26,10 @@ def _as_str(value: Any) -> str:
     return value
 
 
+def _as_optional_str(value: Any) -> str | None:
+    return None if value is None else _as_str(value)
+
+
 @dataclass
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
@@ -133,18 +137,18 @@ class MsmpUserBan:
     """A banned player."""
 
     player: MsmpPlayer
-    reason: str
-    source: str
-    expires: str
+    reason: str | None
+    source: str | None
+    expires: str | None
 
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a banned player from its JSON representation."""
         return cls(
             player=MsmpPlayer.from_result(result["player"]),
-            reason=_as_str(result["reason"]),
-            source=_as_str(result["source"]),
-            expires=_as_str(result["expires"]),
+            reason=_as_optional_str(result.get("reason")),
+            source=_as_optional_str(result.get("source")),
+            expires=_as_optional_str(result.get("expires")),
         )
 
 
@@ -153,18 +157,18 @@ class MsmpIpBan:
     """A banned IP address."""
 
     ip: str
-    reason: str
-    source: str
-    expires: str
+    reason: str | None
+    source: str | None
+    expires: str | None
 
     @classmethod
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a banned IP address from its JSON representation."""
         return cls(
             ip=_as_str(result["ip"]),
-            reason=_as_str(result["reason"]),
-            source=_as_str(result["source"]),
-            expires=_as_str(result["expires"]),
+            reason=_as_optional_str(result.get("reason")),
+            source=_as_optional_str(result.get("source")),
+            expires=_as_optional_str(result.get("expires")),
         )
 
 

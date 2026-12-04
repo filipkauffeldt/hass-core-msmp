@@ -134,6 +134,12 @@ def test_server_status_from_result_no_mutation() -> None:
             MsmpIpBan(ip="192.168.0.1", reason="Griefing", source="Server", expires=""),
             id="ip-ban",
         ),
+        pytest.param(
+            MsmpUserBan,
+            {"player": PLAYER_RESULT},
+            MsmpUserBan(player=PLAYER, reason=None, source=None, expires=None),
+            id="permanent-user-ban-without-details",
+        ),
     ],
 )
 def test_entry_from_result(model: Any, result: dict[str, Any], expected: Any) -> None:
