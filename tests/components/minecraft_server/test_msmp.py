@@ -5,6 +5,7 @@ it, next to the usual JavaServer patches. The tests assert on Home Assistant
 entity and config entry states, not on calls to the mock.
 """
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
@@ -29,11 +30,24 @@ from .const import TEST_BEDROCK_STATUS_RESPONSE, TEST_HOST, TEST_PORT
 
 from tests.common import MockConfigEntry, async_fire_time_changed
 
+pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
+
+ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_allowlist"
+AUTOSAVE_ENTITY = "sensor.mc_dummyserver_com_25566_autosave"
+BANS_ENTITY = "sensor.mc_dummyserver_com_25566_bans"
+DIFFICULTY_ENTITY = "sensor.mc_dummyserver_com_25566_difficulty"
+ENFORCE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_enforce_allowlist"
 GAME_MODE_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_game_mode"
+IP_BANS_ENTITY = "sensor.mc_dummyserver_com_25566_ip_bans"
 LATENCY_ENTITY = "sensor.mc_dummyserver_com_25566_latency"
 MANAGEMENT_CONNECTION_ENTITY = (
     "binary_sensor.mc_dummyserver_com_25566_management_connection"
 )
+MAX_PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_maximum_players"
+OPERATORS_ENTITY = "sensor.mc_dummyserver_com_25566_operators"
+PAUSE_WHEN_EMPTY_ENTITY = "sensor.mc_dummyserver_com_25566_pause_when_empty"
+PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_connected_players"
+USE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_use_allowlist"
 
 
 async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
@@ -60,6 +74,112 @@ async def test_msmp_entities(
     assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
+
+
+@pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
+@pytest.mark.parametrize(
+    ("entity_id", "state", "attributes"),
+    [
+        pytest.param(
+            ALLOWLIST_ENTITY,
+            "1",
+            {
+                "allowlist": [
+                    {
+                        "id": "11111111-1111-1111-1111-111111111111",
+                        "name": "Player 1",
+                    }
+                ]
+            },
+            id="allowlist",
+        ),
+        pytest.param(
+            BANS_ENTITY,
+            "1",
+            {
+                "bans": [
+                    {
+                        "player": {
+                            "id": "22222222-2222-2222-2222-222222222222",
+                            "name": "Player 2",
+                        },
+                        "reason": "Banned by an operator.",
+                        "source": "Server",
+                        "expires": "",
+                    }
+                ]
+            },
+            id="bans",
+        ),
+        pytest.param(
+            IP_BANS_ENTITY,
+            "1",
+            {
+                "ip_bans": [
+                    {
+                        "ip": "192.168.0.1",
+                        "reason": "Banned by an operator.",
+                        "source": "Server",
+                        "expires": "",
+                    }
+                ]
+            },
+            id="ip_bans",
+        ),
+        pytest.param(
+            PLAYERS_ENTITY,
+            "1",
+            {
+                "players": [
+                    {
+                        "id": "853c80ef-3c37-49fd-aa49-938b674adae6",
+                        "name": "jeb_",
+                    }
+                ]
+            },
+            id="players",
+        ),
+        pytest.param(
+            OPERATORS_ENTITY,
+            "1",
+            {
+                "operators": [
+                    {
+                        "player": {
+                            "id": "853c80ef-3c37-49fd-aa49-938b674adae6",
+                            "name": "jeb_",
+                        },
+                        "permission_level": 4,
+                        "bypasses_player_limit": True,
+                    }
+                ]
+            },
+            id="operators",
+        ),
+        pytest.param(AUTOSAVE_ENTITY, "True", {}, id="autosave"),
+        pytest.param(DIFFICULTY_ENTITY, "normal", {}, id="difficulty"),
+        pytest.param(ENFORCE_ALLOWLIST_ENTITY, "False", {}, id="enforce_allowlist"),
+        pytest.param(USE_ALLOWLIST_ENTITY, "True", {}, id="use_allowlist"),
+        pytest.param(MAX_PLAYERS_ENTITY, "20", {}, id="max_players"),
+        pytest.param(PAUSE_WHEN_EMPTY_ENTITY, "60", {}, id="pause_when_empty_seconds"),
+    ],
+)
+async def test_msmp_endpoint_sensors(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    entity_id: str,
+    state: str,
+    attributes: dict[str, Any],
+) -> None:
+    """Test each GET endpoint is exposed as a sensor with its attributes."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+
+    entity_state = hass.states.get(entity_id)
+
+    assert entity_state is not None
+    assert entity_state.state == state
+    for name, value in attributes.items():
+        assert entity_state.attributes[name] == value
 
 
 @pytest.mark.usefixtures("mock_java_server")

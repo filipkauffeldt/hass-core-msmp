@@ -19,6 +19,7 @@ from .const import (
     TEST_CONFIG_ENTRY_ID,
     TEST_HOST,
     TEST_JAVA_STATUS_RESPONSE,
+    TEST_MSMP_RESPONSE,
     TEST_PORT,
 )
 
@@ -177,6 +178,8 @@ async def test_setup_and_unload_entry_with_msmp(
     msmp_mock = MagicMock(spec=MsmpClient)
     msmp_mock.connect = AsyncMock(return_value=None)
     msmp_mock.close = AsyncMock(return_value=True)
+    msmp_mock.connected = False
+    msmp_mock.get_all = AsyncMock(return_value=TEST_MSMP_RESPONSE)
 
     msmp_mock_config_entry.add_to_hass(hass)
 
