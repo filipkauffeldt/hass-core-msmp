@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator
+from functools import partial
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -75,6 +76,36 @@ OPERATOR_RESULT = {
     "player": PLAYER_RESULT,
     "permissionLevel": 4,
     "bypassesPlayerLimit": True,
+}
+
+
+ALL_RESULTS: dict[str, Any] = {
+    "minecraft:server/status": STATUS_RESULT,
+    "minecraft:gamerules": [],
+    "minecraft:allowlist": [],
+    "minecraft:bans": [],
+    "minecraft:ip_bans": [],
+    "minecraft:players": [],
+    "minecraft:operators": [],
+    "minecraft:serversettings/player_idle_timeout": 5,
+    "minecraft:serversettings/allow_flight": True,
+    "minecraft:serversettings/spawn_protection_radius": 16,
+    "minecraft:serversettings/force_game_mode": False,
+    "minecraft:serversettings/game_mode": "creative",
+    "minecraft:serversettings/view_distance": 10,
+    "minecraft:serversettings/simulation_distance": 10,
+    "minecraft:serversettings/accept_transfers": False,
+    "minecraft:serversettings/status_heartbeat_interval": 0,
+    "minecraft:serversettings/operator_user_permission_level": 4,
+    "minecraft:serversettings/hide_online_players": False,
+    "minecraft:serversettings/status_replies": True,
+    "minecraft:serversettings/entity_broadcast_range": 100,
+    "minecraft:serversettings/autosave": True,
+    "minecraft:serversettings/difficulty": "hard",
+    "minecraft:serversettings/enforce_allowlist": False,
+    "minecraft:serversettings/use_allowlist": True,
+    "minecraft:serversettings/max_players": 7,
+    "minecraft:serversettings/pause_when_empty_seconds": 30,
 }
 
 
@@ -395,7 +426,9 @@ async def test_get_game_rules_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected game rules response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:gamerules response"
+    ):
         await asyncio.wait_for(call, timeout=1)
 
 
@@ -434,7 +467,9 @@ async def test_get_game_mode_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server game mode response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:serversettings/game_mode response"
+    ):
         await asyncio.wait_for(game_mode_call, timeout=1)
 
 
@@ -457,7 +492,10 @@ async def test_get_difficulty_invalid_result(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server difficulty response"):
+    with pytest.raises(
+        MsmpRequestError,
+        match="Unexpected minecraft:serversettings/difficulty response",
+    ):
         await asyncio.wait_for(difficulty_call, timeout=1)
 
 
@@ -474,9 +512,9 @@ async def test_get_difficulty_invalid_result(
             {
                 "started": True,
                 "version": {"name": "1.21.9", "protocol": 773},
-                "players": [{"name": "jeb_"}],
+                "players": ["jeb_"],
             },
-            id="player-without-id",
+            id="player-not-an-object",
         ),
         pytest.param(["not", "an", "object"], id="not-an-object"),
         pytest.param(None, id="no-result"),
@@ -493,7 +531,9 @@ async def test_get_server_status_raises_request_error_when_result_is_malformed(
 
     await fake_ws.send_from_server(request["id"], malformed_result)
 
-    with pytest.raises(MsmpRequestError, match="Unexpected server status response"):
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:server/status response"
+    ):
         await asyncio.wait_for(status_call, timeout=1)
 
 
@@ -726,39 +766,48 @@ async def test_get_list_endpoint(
     assert await asyncio.wait_for(call, timeout=1) == expected
 
 
+@pytest.mark.parametrize(
+    ("client_method", "result"),
+    [
+        pytest.param("get_max_players", True, id="bool-for-int"),
+        pytest.param(
+            "get_game_rules",
+            [{"type": "boolean", "key": "doDaylightCycle", "value": "on"}],
+            id="str-game-rule-value",
+        ),
+        pytest.param("get_autosave", None, id="none-for-bool"),
+        pytest.param("get_view_distance", "10", id="str-for-int"),
+        pytest.param("get_allowlist", [{"id": 1, "name": PLAYER_NAME}], id="int-id"),
+        pytest.param("get_bans", [{"reason": "Griefing"}], id="ban-without-player"),
+        pytest.param(
+            "get_operators",
+            [{**OPERATOR_RESULT, "permissionLevel": "4"}],
+            id="operator-level-str",
+        ),
+    ],
+)
+async def test_getter_rejects_invalid_result(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+    client_method: str,
+    result: Any,
+) -> None:
+    """Test a result of the wrong type is a request error."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(getattr(client, client_method)())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], result)
+
+    with pytest.raises(MsmpRequestError, match=f"Unexpected {request['method']}"):
+        await asyncio.wait_for(call, timeout=1)
+
+
 async def test_get_all_returns_every_endpoint(
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
     """Test get_all requests every endpoint and returns them in one response."""
     client, fake_ws = fake_ws_client
-    results: dict[str, Any] = {
-        "minecraft:server/status": STATUS_RESULT,
-        "minecraft:gamerules": [],
-        "minecraft:allowlist": [],
-        "minecraft:bans": [],
-        "minecraft:ip_bans": [],
-        "minecraft:players": [],
-        "minecraft:operators": [],
-        "minecraft:serversettings/player_idle_timeout": 5,
-        "minecraft:serversettings/allow_flight": True,
-        "minecraft:serversettings/spawn_protection_radius": 16,
-        "minecraft:serversettings/force_game_mode": False,
-        "minecraft:serversettings/game_mode": "creative",
-        "minecraft:serversettings/view_distance": 10,
-        "minecraft:serversettings/simulation_distance": 10,
-        "minecraft:serversettings/accept_transfers": False,
-        "minecraft:serversettings/status_heartbeat_interval": 0,
-        "minecraft:serversettings/operator_user_permission_level": 4,
-        "minecraft:serversettings/hide_online_players": False,
-        "minecraft:serversettings/status_replies": True,
-        "minecraft:serversettings/entity_broadcast_range": 100,
-        "minecraft:serversettings/autosave": True,
-        "minecraft:serversettings/difficulty": "hard",
-        "minecraft:serversettings/enforce_allowlist": False,
-        "minecraft:serversettings/use_allowlist": True,
-        "minecraft:serversettings/max_players": 7,
-        "minecraft:serversettings/pause_when_empty_seconds": 30,
-    }
+    results = ALL_RESULTS
 
     call = asyncio.create_task(client.get_all())
 
@@ -777,3 +826,68 @@ async def test_get_all_returns_every_endpoint(
     assert response.server_settings.game_mode.game_mode is MsmpGameModeName.CREATIVE
     assert response.server_settings.difficulty.difficulty is MsmpDifficultyName.HARD
     assert response.server_settings.max_players.max_players == 7
+
+
+async def test_get_all_optional_endpoint_fails(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a failing optional endpoint is None while the others are filled."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(client.get_all())
+
+    replies = {
+        method: partial(fake_ws.send_from_server, output=result)
+        for method, result in ALL_RESULTS.items()
+    } | {
+        "minecraft:bans": partial(
+            fake_ws.send_error_from_server, code=-32601, message="Method not found"
+        )
+    }
+
+    for _ in range(len(ALL_RESULTS)):
+        request = await asyncio.wait_for(fake_ws.outgoing.get(), timeout=1)
+        await replies[request["method"]](request["id"])
+    response = await asyncio.wait_for(call, timeout=1)
+
+    assert response.bans is None
+    assert response.allowlist == []
+    assert response.server_settings.max_players == MsmpMaxPlayers(7)
+
+
+async def test_get_all_raises_when_status_fails(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a failing status fails get_all."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(client.get_all())
+    await asyncio.wait_for(
+        fake_ws.wait_for_n_outgoing_messages(len(ALL_RESULTS)), timeout=1
+    )
+    # The status call is created first, so it is sent first
+    status_id = fake_ws.outgoing.get_nowait()["id"]
+
+    await fake_ws.send_error_from_server(status_id, -32601, "Not found")
+
+    with pytest.raises(MsmpRequestError, match="minecraft:server/status"):
+        await asyncio.wait_for(call, timeout=1)
+
+
+async def test_get_all_raises_when_connection_is_lost(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a socket closed mid-poll fails get_all even after the status arrived."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(client.get_all())
+    await asyncio.wait_for(
+        fake_ws.wait_for_n_outgoing_messages(len(ALL_RESULTS)), timeout=1
+    )
+    # The status call is created first, so it is sent first
+    await fake_ws.send_from_server(fake_ws.outgoing.get_nowait()["id"], STATUS_RESULT)
+
+    fake_ws.closed = True
+    await fake_ws.send_raw_from_server(
+        aiohttp.WSMessage(type=aiohttp.WSMsgType.CLOSED, data=None, extra=None)
+    )
+
+    with pytest.raises(MsmpConnectionError, match="Connection lost"):
+        await asyncio.wait_for(call, timeout=1)

@@ -108,6 +108,25 @@ def test_server_status_from_result_no_mutation() -> None:
             id="operator",
         ),
         pytest.param(
+            MsmpOperator,
+            {"player": PLAYER_RESULT},
+            MsmpOperator(
+                player=PLAYER, permission_level=None, bypasses_player_limit=None
+            ),
+            id="operator-without-details",
+        ),
+        pytest.param(
+            MsmpServerStatus,
+            {**STATUS_RESULT, "players": [{"name": "jeb_"}]},
+            MsmpServerStatus(
+                started=True,
+                version_name="1.21.9",
+                protocol_version=773,
+                players=[MsmpPlayer(id=None, name="jeb_")],
+            ),
+            id="status-player-without-id",
+        ),
+        pytest.param(
             MsmpUserBan,
             {
                 "player": PLAYER_RESULT,
@@ -133,6 +152,12 @@ def test_server_status_from_result_no_mutation() -> None:
             },
             MsmpIpBan(ip="192.168.0.1", reason="Griefing", source="Server", expires=""),
             id="ip-ban",
+        ),
+        pytest.param(
+            MsmpUserBan,
+            {"player": PLAYER_RESULT},
+            MsmpUserBan(player=PLAYER, reason=None, source=None, expires=None),
+            id="permanent-user-ban-without-details",
         ),
     ],
 )

@@ -8,6 +8,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import CONF_TYPE, PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
@@ -22,7 +23,7 @@ from .coordinator import (
     MinecraftServerManagementCoordinator,
 )
 from .entity import MinecraftServerEntity, MinecraftServerManagementEntity
-from .msmp.models import MsmpClientResponse, MsmpDifficultyName
+from .msmp.models import MsmpClientResponse, MsmpDifficultyName, MsmpGameRules
 
 ATTR_PLAYERS_LIST = "players_list"
 ATTR_GAME_RULES = "game_rules"
@@ -41,33 +42,27 @@ KEY_PROTOCOL_VERSION = "protocol_version"
 KEY_VERSION = "version"
 
 KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
-KEY_MSMP_ALLOW_FLIGHT = "allow_flight"
 KEY_MSMP_SPAWN_PROTECTION_RADIUS = "spawn_protection_radius"
-KEY_MSMP_FORCE_GAME_MODE = "force_game_mode"
 KEY_MSMP_GAME_MODE = "msmp_game_mode"
 KEY_MSMP_VIEW_DISTANCE = "view_distance"
 KEY_MSMP_SIMULATION_DISTANCE = "simulation_distance"
-KEY_MSMP_ACCEPT_TRANSFERS = "accept_transfers"
 KEY_MSMP_STATUS_HEARTBEAT_INTERVAL = "status_heartbeat_interval"
 KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL = "operator_user_permission_level"
-KEY_MSMP_HIDE_ONLINE_PLAYERS = "hide_online_players"
-KEY_MSMP_STATUS_REPLIES = "status_replies"
 KEY_MSMP_ENTITY_BROADCAST_RANGE = "entity_broadcast_range"
 KEY_MSMP_ALLOWLIST = "allowlist"
 KEY_MSMP_BANS = "bans"
 KEY_MSMP_IP_BANS = "ip_bans"
 KEY_MSMP_PLAYERS = "players"
 KEY_MSMP_OPERATORS = "operators"
-KEY_MSMP_AUTOSAVE = "autosave"
 KEY_MSMP_DIFFICULTY = "difficulty"
-KEY_MSMP_ENFORCE_ALLOWLIST = "enforce_allowlist"
-KEY_MSMP_USE_ALLOWLIST = "use_allowlist"
 KEY_MSMP_MAX_PLAYERS = "max_players"
 KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS = "pause_when_empty_seconds"
 KEY_GAME_RULES = "game_rules"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
+UNIT_BLOCKS = "blocks"
+UNIT_CHUNKS = "chunks"
 
 # Coordinator is used to centralize the data updates.
 PARALLEL_UPDATES = 0
@@ -86,8 +81,10 @@ class MinecraftServerSensorEntityDescription(SensorEntityDescription):
 class MinecraftServerManagementSensorEntityDescription(SensorEntityDescription):
     """Class describing Minecraft Server sensor entities fed by MSMP."""
 
-    value_fn: Callable[[MsmpClientResponse], StateType]
-    attributes_fn: Callable[[MsmpClientResponse], dict[str, Any]] | None
+    data_fn: Callable[[MsmpClientResponse], Any]
+    """Return this entity's data, None if its endpoint failed."""
+    value_fn: Callable[[Any], StateType]
+    attributes_fn: Callable[[Any], dict[str, Any]] | None
 
 
 def get_extra_state_attributes_players_list(
@@ -104,10 +101,10 @@ def get_extra_state_attributes_players_list(
 
 
 def get_extra_state_attributes_game_rules(
-    data: MsmpClientResponse,
+    game_rules: MsmpGameRules,
 ) -> dict[str, dict[str, bool | int]]:
     """Return game rules as extra state attributes."""
-    return {ATTR_GAME_RULES: {rule.key: rule.value for rule in data.game_rules.rules}}
+    return {ATTR_GAME_RULES: {rule.key: rule.value for rule in game_rules.rules}}
 
 
 def get_extra_state_attributes_entries(
@@ -227,197 +224,164 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_GAME_RULES,
         translation_key=KEY_GAME_RULES,
-        value_fn=lambda data: len(data.game_rules.rules),
+        data_fn=lambda data: data.game_rules,
+        value_fn=lambda game_rules: len(game_rules.rules),
         attributes_fn=get_extra_state_attributes_game_rules,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
         translation_key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
-        value_fn=lambda data: (
-            data.server_settings.player_idle_timeout.player_idle_timeout
-        ),
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        data_fn=lambda data: data.server_settings.player_idle_timeout,
+        value_fn=lambda setting: setting.player_idle_timeout,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ALLOW_FLIGHT,
-        translation_key=KEY_MSMP_ALLOW_FLIGHT,
-        value_fn=lambda data: data.server_settings.allow_flight.allow_flight,
-        attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
         translation_key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
-        value_fn=lambda data: data.server_settings.spawn_protection_radius.radius,
+        native_unit_of_measurement=UNIT_BLOCKS,
+        data_fn=lambda data: data.server_settings.spawn_protection_radius,
+        value_fn=lambda setting: setting.radius,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_FORCE_GAME_MODE,
-        translation_key=KEY_MSMP_FORCE_GAME_MODE,
-        value_fn=lambda data: data.server_settings.force_game_mode.force,
-        attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_GAME_MODE,
         translation_key=KEY_MSMP_GAME_MODE,
-        value_fn=lambda data: data.server_settings.game_mode.game_mode,
+        data_fn=lambda data: data.server_settings.game_mode,
+        value_fn=lambda setting: setting.game_mode,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_VIEW_DISTANCE,
         translation_key=KEY_MSMP_VIEW_DISTANCE,
-        value_fn=lambda data: data.server_settings.view_distance.distance,
+        native_unit_of_measurement=UNIT_CHUNKS,
+        data_fn=lambda data: data.server_settings.view_distance,
+        value_fn=lambda setting: setting.distance,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SIMULATION_DISTANCE,
         translation_key=KEY_MSMP_SIMULATION_DISTANCE,
-        value_fn=lambda data: data.server_settings.simulation_distance.distance,
+        native_unit_of_measurement=UNIT_CHUNKS,
+        data_fn=lambda data: data.server_settings.simulation_distance,
+        value_fn=lambda setting: setting.distance,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ACCEPT_TRANSFERS,
-        translation_key=KEY_MSMP_ACCEPT_TRANSFERS,
-        value_fn=lambda data: data.server_settings.accept_transfers.accept_transfers,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
         translation_key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
+        device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
-        value_fn=lambda data: data.server_settings.status_heartbeat_interval.interval,
+        data_fn=lambda data: data.server_settings.status_heartbeat_interval,
+        value_fn=lambda setting: setting.interval,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
         translation_key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
-        value_fn=lambda data: data.server_settings.operator_user_permission_level.level,
+        data_fn=lambda data: data.server_settings.operator_user_permission_level,
+        value_fn=lambda setting: setting.level,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
-        translation_key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
-        value_fn=lambda data: (
-            data.server_settings.hide_online_players.hide_online_players
-        ),
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_STATUS_REPLIES,
-        translation_key=KEY_MSMP_STATUS_REPLIES,
-        value_fn=lambda data: data.server_settings.status_replies.status_replies,
-        attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
         translation_key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda data: data.server_settings.entity_broadcast_range.percentage,
+        data_fn=lambda data: data.server_settings.entity_broadcast_range,
+        value_fn=lambda setting: setting.percentage,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_ALLOWLIST,
         translation_key=KEY_MSMP_ALLOWLIST,
-        value_fn=lambda data: len(data.allowlist),
-        attributes_fn=lambda data: get_extra_state_attributes_entries(
-            ATTR_ALLOWLIST, data.allowlist
+        data_fn=lambda data: data.allowlist,
+        value_fn=len,
+        attributes_fn=lambda entries: get_extra_state_attributes_entries(
+            ATTR_ALLOWLIST, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_BANS,
         translation_key=KEY_MSMP_BANS,
-        value_fn=lambda data: len(data.bans),
-        attributes_fn=lambda data: get_extra_state_attributes_entries(
-            ATTR_BANS, data.bans
+        data_fn=lambda data: data.bans,
+        value_fn=len,
+        attributes_fn=lambda entries: get_extra_state_attributes_entries(
+            ATTR_BANS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_IP_BANS,
         translation_key=KEY_MSMP_IP_BANS,
-        value_fn=lambda data: len(data.ip_bans),
-        attributes_fn=lambda data: get_extra_state_attributes_entries(
-            ATTR_IP_BANS, data.ip_bans
+        data_fn=lambda data: data.ip_bans,
+        value_fn=len,
+        attributes_fn=lambda entries: get_extra_state_attributes_entries(
+            ATTR_IP_BANS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYERS,
         translation_key=KEY_MSMP_PLAYERS,
+        state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UNIT_PLAYERS_ONLINE,
-        value_fn=lambda data: len(data.players),
-        attributes_fn=lambda data: get_extra_state_attributes_entries(
-            ATTR_PLAYERS, data.players
+        data_fn=lambda data: data.players,
+        value_fn=len,
+        attributes_fn=lambda entries: get_extra_state_attributes_entries(
+            ATTR_PLAYERS, entries
         ),
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_OPERATORS,
         translation_key=KEY_MSMP_OPERATORS,
-        value_fn=lambda data: len(data.operators),
-        attributes_fn=lambda data: get_extra_state_attributes_entries(
-            ATTR_OPERATORS, data.operators
+        data_fn=lambda data: data.operators,
+        value_fn=len,
+        attributes_fn=lambda entries: get_extra_state_attributes_entries(
+            ATTR_OPERATORS, entries
         ),
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_AUTOSAVE,
-        translation_key=KEY_MSMP_AUTOSAVE,
-        value_fn=lambda data: data.server_settings.autosave.enabled,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_DIFFICULTY,
         translation_key=KEY_MSMP_DIFFICULTY,
         device_class=SensorDeviceClass.ENUM,
         options=[difficulty.value for difficulty in MsmpDifficultyName],
-        value_fn=lambda data: data.server_settings.difficulty.difficulty,
+        data_fn=lambda data: data.server_settings.difficulty,
+        value_fn=lambda setting: setting.difficulty,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ENFORCE_ALLOWLIST,
-        translation_key=KEY_MSMP_ENFORCE_ALLOWLIST,
-        value_fn=lambda data: data.server_settings.enforce_allowlist.enforced,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_USE_ALLOWLIST,
-        translation_key=KEY_MSMP_USE_ALLOWLIST,
-        value_fn=lambda data: data.server_settings.use_allowlist.used,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_MAX_PLAYERS,
         translation_key=KEY_MSMP_MAX_PLAYERS,
         native_unit_of_measurement=UNIT_PLAYERS_MAX,
-        value_fn=lambda data: data.server_settings.max_players.max_players,
+        data_fn=lambda data: data.server_settings.max_players,
+        value_fn=lambda setting: setting.max_players,
         attributes_fn=None,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS,
         translation_key=KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS,
+        device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
-        value_fn=lambda data: data.server_settings.pause_when_empty_seconds.seconds,
+        data_fn=lambda data: data.server_settings.pause_when_empty_seconds,
+        value_fn=lambda setting: setting.seconds,
         attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
 ]
@@ -489,6 +453,17 @@ class MinecraftServerManagementSensorEntity(
 ):
     """Representation of a Minecraft Server sensor fed by MSMP."""
 
+    # Ban reasons and IP addresses must not end up in the database
+    _unrecorded_attributes = frozenset(
+        {
+            ATTR_ALLOWLIST,
+            ATTR_BANS,
+            ATTR_GAME_RULES,
+            ATTR_IP_BANS,
+            ATTR_OPERATORS,
+            ATTR_PLAYERS,
+        }
+    )
     entity_description: MinecraftServerManagementSensorEntityDescription
 
     def __init__(
@@ -504,9 +479,19 @@ class MinecraftServerManagementSensorEntity(
 
     @property
     @override
+    def available(self) -> bool:
+        """Return True if the last MSMP poll got this entity's data."""
+        return super().available and self._data is not None
+
+    @property
+    def _data(self) -> Any:
+        return self.entity_description.data_fn(self.coordinator.data)
+
+    @property
+    @override
     def native_value(self) -> StateType:
         """Return the value from the last successful MSMP poll."""
-        return self.entity_description.value_fn(self.coordinator.data)
+        return self.entity_description.value_fn(self._data)
 
     @property
     @override
@@ -515,4 +500,4 @@ class MinecraftServerManagementSensorEntity(
         if (attributes_fn := self.entity_description.attributes_fn) is None:
             return None
 
-        return attributes_fn(self.coordinator.data)
+        return attributes_fn(self._data)

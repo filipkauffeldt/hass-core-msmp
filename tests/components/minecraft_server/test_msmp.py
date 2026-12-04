@@ -5,6 +5,7 @@ it, next to the usual JavaServer patches. The tests assert on Home Assistant
 entity and config entry states, not on calls to the mock.
 """
 
+from dataclasses import replace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -25,18 +26,22 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from .const import TEST_BEDROCK_STATUS_RESPONSE, TEST_HOST, TEST_PORT
+from .const import (
+    TEST_BEDROCK_STATUS_RESPONSE,
+    TEST_HOST,
+    TEST_MSMP_RESPONSE,
+    TEST_PORT,
+)
 
 from tests.common import MockConfigEntry, async_fire_time_changed
 
-pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
-
 ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_allowlist"
-AUTOSAVE_ENTITY = "sensor.mc_dummyserver_com_25566_autosave"
+AUTOSAVE_ENTITY = "binary_sensor.mc_dummyserver_com_25566_autosave"
 BANS_ENTITY = "sensor.mc_dummyserver_com_25566_bans"
 DIFFICULTY_ENTITY = "sensor.mc_dummyserver_com_25566_difficulty"
-ENFORCE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_enforce_allowlist"
+ENFORCE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_enforce_allowlist"
 GAME_MODE_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_game_mode"
 IP_BANS_ENTITY = "sensor.mc_dummyserver_com_25566_ip_bans"
 LATENCY_ENTITY = "sensor.mc_dummyserver_com_25566_latency"
@@ -47,7 +52,7 @@ MAX_PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_maximum_players"
 OPERATORS_ENTITY = "sensor.mc_dummyserver_com_25566_operators"
 PAUSE_WHEN_EMPTY_ENTITY = "sensor.mc_dummyserver_com_25566_pause_when_empty"
 PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_connected_players"
-USE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_use_allowlist"
+USE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_use_allowlist"
 
 
 async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
@@ -66,17 +71,22 @@ async def _async_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> No
 
 @pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
 async def test_msmp_entities(
-    hass: HomeAssistant, msmp_mock_config_entry: MockConfigEntry
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    msmp_mock_config_entry: MockConfigEntry,
 ) -> None:
     """With MSMP configured, the MSMP entities show the values from MSMP."""
     await _async_set_up(hass, msmp_mock_config_entry)
 
     assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
+    assert entity_registry.async_get(GAME_MODE_ENTITY).disabled_by is None
     assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
-@pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
+@pytest.mark.usefixtures(
+    "mock_java_server", "mock_msmp_client", "entity_registry_enabled_by_default"
+)
 @pytest.mark.parametrize(
     ("entity_id", "state", "attributes"),
     [
@@ -156,10 +166,10 @@ async def test_msmp_entities(
             },
             id="operators",
         ),
-        pytest.param(AUTOSAVE_ENTITY, "True", {}, id="autosave"),
+        pytest.param(AUTOSAVE_ENTITY, STATE_ON, {}, id="autosave"),
         pytest.param(DIFFICULTY_ENTITY, "normal", {}, id="difficulty"),
-        pytest.param(ENFORCE_ALLOWLIST_ENTITY, "False", {}, id="enforce_allowlist"),
-        pytest.param(USE_ALLOWLIST_ENTITY, "True", {}, id="use_allowlist"),
+        pytest.param(ENFORCE_ALLOWLIST_ENTITY, STATE_OFF, {}, id="enforce_allowlist"),
+        pytest.param(USE_ALLOWLIST_ENTITY, STATE_ON, {}, id="use_allowlist"),
         pytest.param(MAX_PLAYERS_ENTITY, "20", {}, id="max_players"),
         pytest.param(PAUSE_WHEN_EMPTY_ENTITY, "60", {}, id="pause_when_empty_seconds"),
     ],
@@ -380,6 +390,30 @@ async def test_msmp_update_failure(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
+
+
+@pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_endpoint_failure_only_affects_its_entity(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A failing optional endpoint makes only its entity unavailable."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    client = mock_msmp_client.return_value
+    client.get_all.side_effect = None
+    client.get_all.return_value = replace(
+        TEST_MSMP_RESPONSE,
+        server_settings=replace(TEST_MSMP_RESPONSE.server_settings, difficulty=None),
+    )
+
+    await _async_poll(hass, freezer)
+
+    assert hass.states.get(DIFFICULTY_ENTITY).state == STATE_UNAVAILABLE
+    assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MAX_PLAYERS_ENTITY).state == "20"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
