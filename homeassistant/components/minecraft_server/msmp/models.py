@@ -159,7 +159,7 @@ class MsmpSpawnProtectionRadius:
 
 @dataclass
 class MsmpForceGameMode:
-    """The spawn protection radius in number of blocks, as returned by `minecraft:serversettings/force_game_mode`."""
+    """Whether players are forced to use the server's game mode, as returned by `minecraft:serversettings/force_game_mode`."""
 
     force: bool
 

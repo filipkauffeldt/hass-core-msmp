@@ -141,7 +141,7 @@ class MsmpClient:
         return MsmpSimulationDistance.from_result(result)
 
     async def get_accept_transfers(self) -> MsmpAcceptTransfers:
-        """Return server's simulation distance in chunks."""
+        """Return whether player transfers from other servers are accepted."""
         result = await self.call("minecraft:serversettings/accept_transfers")
 
         return MsmpAcceptTransfers.from_result(result)
