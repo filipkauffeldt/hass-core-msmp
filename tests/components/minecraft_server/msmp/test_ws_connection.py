@@ -511,6 +511,37 @@ async def test_closing_message_fails_pending_requests(
     assert ws_connection.pending_requests_count == 0
 
 
+async def test_stopped_listener_marks_connection_closed(
+    ws: FakeWs, session: MagicMock, ws_connection: WsConnection
+) -> None:
+    """Test that a socket whose listener stopped is not reused.
+
+    aiohttp only marks the socket as closing on a CLOSING frame, so `closed`
+    stays False even though no replies can arrive any more.
+    """
+    await ws_connection.connect()
+    call_task = asyncio.create_task(ws_connection.call("minecraft:allowlist"))
+    await ws.wait_for_n_outgoing_messages(1)
+    await ws.send_raw_from_server(
+        aiohttp.WSMessage(type=aiohttp.WSMsgType.CLOSING, data=None, extra=None)
+    )
+    # The listener fails pending calls when it stops
+    with pytest.raises(MsmpConnectionError):
+        await asyncio.wait_for(call_task, timeout=1)
+
+    assert not ws_connection.connected
+
+    new_ws = FakeWs()
+    session.ws_connect.return_value = new_ws
+    await ws_connection.connect()
+
+    assert session.ws_connect.await_count == 2
+    call_task = asyncio.create_task(ws_connection.call("minecraft:allowlist"))
+    request = await new_ws.outgoing.get()
+    await new_ws.send_from_server(request["id"], ["Player1"])
+    assert await asyncio.wait_for(call_task, timeout=1) == ["Player1"]
+
+
 async def test_invalid_json_gets_logged(
     ws_connection: WsConnection, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -218,6 +218,51 @@ async def test_msmp_replaces_unresponsive_socket(
 
 
 @pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_replaces_unresponsive_socket_within_one_poll(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A socket that died between polls is replaced without an unavailable poll."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    client = mock_msmp_client.return_value
+    working_get_all = client.get_all.side_effect
+    working_connect = client.connect.side_effect
+
+    async def reconnect() -> None:
+        client.get_all.side_effect = working_get_all
+        await working_connect()
+
+    client.get_all.side_effect = MsmpConnectionError("Request timed out")
+    client.connect.side_effect = reconnect
+    await _async_poll(hass, freezer)
+
+    assert hass.states.get(GAME_MODE_ENTITY).state == "survival"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
+
+
+@pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_unreachable_server_connects_once_per_poll(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A server that is down gets one connect attempt per poll, not a retry."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    client = mock_msmp_client.return_value
+    client.connected = False
+    client.connect.side_effect = MsmpConnectionError("Connection refused")
+    client.connect.reset_mock()
+
+    await _async_poll(hass, freezer)
+
+    assert client.connect.await_count == 1
+    assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
+
+
+@pytest.mark.usefixtures("mock_java_server")
 async def test_msmp_secret_rejected_after_setup(
     hass: HomeAssistant,
     msmp_mock_config_entry: MockConfigEntry,
