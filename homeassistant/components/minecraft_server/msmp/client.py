@@ -144,7 +144,7 @@ class MsmpClient:
         )
 
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
-        """Return the number of seconds a player can be inactive before being kicked."""
+        """Return the number of minutes a player can be idle before being kicked."""
         return await self._get(
             "minecraft:serversettings/player_idle_timeout",
             MsmpPlayerIdleTimeout.from_result,

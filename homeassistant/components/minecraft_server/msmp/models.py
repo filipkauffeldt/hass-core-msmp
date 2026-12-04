@@ -220,7 +220,7 @@ class MsmpGameMode:
 
 @dataclass
 class MsmpPlayerIdleTimeout:
-    """How many seconds players can stay on the server before being kicked, as returned by `minecraft:serversettings/player_idle_timeout`."""
+    """How many minutes players can be idle before being kicked, as returned by `minecraft:serversettings/player_idle_timeout`."""
 
     player_idle_timeout: int
 

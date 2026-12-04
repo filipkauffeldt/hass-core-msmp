@@ -8,6 +8,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import CONF_TYPE, PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
@@ -60,6 +61,8 @@ KEY_GAME_RULES = "game_rules"
 
 UNIT_PLAYERS_MAX = "players"
 UNIT_PLAYERS_ONLINE = "players"
+UNIT_BLOCKS = "blocks"
+UNIT_CHUNKS = "chunks"
 
 # Coordinator is used to centralize the data updates.
 PARALLEL_UPDATES = 0
@@ -230,6 +233,8 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
         translation_key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
         data_fn=lambda data: data.server_settings.player_idle_timeout,
         value_fn=lambda setting: setting.player_idle_timeout,
         attributes_fn=None,
@@ -239,6 +244,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
         translation_key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
+        native_unit_of_measurement=UNIT_BLOCKS,
         data_fn=lambda data: data.server_settings.spawn_protection_radius,
         value_fn=lambda setting: setting.radius,
         attributes_fn=None,
@@ -256,6 +262,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_VIEW_DISTANCE,
         translation_key=KEY_MSMP_VIEW_DISTANCE,
+        native_unit_of_measurement=UNIT_CHUNKS,
         data_fn=lambda data: data.server_settings.view_distance,
         value_fn=lambda setting: setting.distance,
         attributes_fn=None,
@@ -264,6 +271,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SIMULATION_DISTANCE,
         translation_key=KEY_MSMP_SIMULATION_DISTANCE,
+        native_unit_of_measurement=UNIT_CHUNKS,
         data_fn=lambda data: data.server_settings.simulation_distance,
         value_fn=lambda setting: setting.distance,
         attributes_fn=None,
@@ -272,6 +280,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
         translation_key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
+        device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         data_fn=lambda data: data.server_settings.status_heartbeat_interval,
         value_fn=lambda setting: setting.interval,
@@ -328,6 +337,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYERS,
         translation_key=KEY_MSMP_PLAYERS,
+        state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UNIT_PLAYERS_ONLINE,
         data_fn=lambda data: data.players,
         value_fn=len,
@@ -366,6 +376,7 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS,
         translation_key=KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS,
+        device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         data_fn=lambda data: data.server_settings.pause_when_empty_seconds,
         value_fn=lambda setting: setting.seconds,
