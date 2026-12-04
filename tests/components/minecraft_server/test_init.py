@@ -171,14 +171,14 @@ async def test_setup_and_unload_entry_without_msmp(
 
 
 async def test_setup_and_unload_entry_with_msmp(
-    hass: HomeAssistant, java_msmp_mock_config_entry: MockConfigEntry
+    hass: HomeAssistant, msmp_mock_config_entry: MockConfigEntry
 ) -> None:
     """Test successful entry setup and unload with an MSMP client."""
     msmp_mock = MagicMock(spec=MsmpClient)
     msmp_mock.connect = AsyncMock(return_value=None)
     msmp_mock.close = AsyncMock(return_value=True)
 
-    java_msmp_mock_config_entry.add_to_hass(hass)
+    msmp_mock_config_entry.add_to_hass(hass)
 
     with (
         patch(
@@ -194,16 +194,14 @@ async def test_setup_and_unload_entry_with_msmp(
             return_value=msmp_mock,
         ),
     ):
-        assert await hass.config_entries.async_setup(
-            java_msmp_mock_config_entry.entry_id
-        )
+        assert await hass.config_entries.async_setup(msmp_mock_config_entry.entry_id)
         await hass.async_block_till_done()
-        assert java_msmp_mock_config_entry.state is ConfigEntryState.LOADED
+        assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
 
-    assert await hass.config_entries.async_unload(java_msmp_mock_config_entry.entry_id)
+    assert await hass.config_entries.async_unload(msmp_mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert not hass.data.get(DOMAIN)
-    assert java_msmp_mock_config_entry.state is ConfigEntryState.NOT_LOADED
+    assert msmp_mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
     msmp_mock.connect.assert_called_once()
     msmp_mock.close.assert_called_once()

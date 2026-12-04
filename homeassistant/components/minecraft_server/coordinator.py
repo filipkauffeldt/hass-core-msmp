@@ -94,6 +94,7 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
     """Coordinator for the data the server reports through MSMP."""
 
     config_entry: MinecraftServerConfigEntry
+    client: MsmpClient
 
     def __init__(
         self,
@@ -108,13 +109,19 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
             logger=_LOGGER,
             update_interval=MANAGEMENT_SCAN_INTERVAL,
         )
+
         self.client = MsmpClient(
-            async_get_clientsession(hass),
-            config_entry.data[CONF_MANAGEMENT_HOST],
-            config_entry.data[CONF_MANAGEMENT_PORT],
-            config_entry.data[CONF_MANAGEMENT_SECRET],
-            tls=config_entry.data[CONF_MANAGEMENT_TLS],
+            async_get_clientsession(self.hass),
+            self.config_entry.data[CONF_MANAGEMENT_HOST],
+            self.config_entry.data[CONF_MANAGEMENT_PORT],
+            self.config_entry.data[CONF_MANAGEMENT_SECRET],
+            tls=self.config_entry.data[CONF_MANAGEMENT_TLS],
         )
+
+    @override
+    async def _async_setup(self) -> None:
+        """Set up the Minecraft Server management data coordinator."""
+        await self.client.connect()
 
     @override
     async def _async_update_data(self) -> MsmpClientResponse:

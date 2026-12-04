@@ -47,6 +47,10 @@ async def async_setup_entry(
     status_coordinator = MinecraftServerCoordinator(hass, entry)
     await status_coordinator.async_config_entry_first_refresh()
     management_coordinator = await _async_set_up_management_coordinator(hass, entry)
+
+    if management_coordinator is not None:
+        await management_coordinator.async_config_entry_first_refresh()
+
     entry.runtime_data = MinecraftServerRuntimeData(
         status=status_coordinator, management=management_coordinator
     )
@@ -82,8 +86,8 @@ async def async_unload_entry(
     hass: HomeAssistant, config_entry: MinecraftServerConfigEntry
 ) -> bool:
     """Unload Minecraft Server config entry."""
-    if config_entry.runtime_data.client is not None:
-        await config_entry.runtime_data.client.close()
+    # if config_entry.runtime_data.management is not None:
+    #     await config_entry.runtime_data.management.client.close()
 
     return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
 
