@@ -39,10 +39,10 @@ from tests.common import MockConfigEntry, async_fire_time_changed
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
 ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_allowlist"
-AUTOSAVE_ENTITY = "sensor.mc_dummyserver_com_25566_autosave"
+AUTOSAVE_ENTITY = "binary_sensor.mc_dummyserver_com_25566_autosave"
 BANS_ENTITY = "sensor.mc_dummyserver_com_25566_bans"
 DIFFICULTY_ENTITY = "sensor.mc_dummyserver_com_25566_difficulty"
-ENFORCE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_enforce_allowlist"
+ENFORCE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_enforce_allowlist"
 GAME_MODE_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_game_mode"
 IP_BANS_ENTITY = "sensor.mc_dummyserver_com_25566_ip_bans"
 LATENCY_ENTITY = "sensor.mc_dummyserver_com_25566_latency"
@@ -53,7 +53,7 @@ MAX_PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_maximum_players"
 OPERATORS_ENTITY = "sensor.mc_dummyserver_com_25566_operators"
 PAUSE_WHEN_EMPTY_ENTITY = "sensor.mc_dummyserver_com_25566_pause_when_empty"
 PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_connected_players"
-USE_ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_use_allowlist"
+USE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_use_allowlist"
 
 
 async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
@@ -162,10 +162,10 @@ async def test_msmp_entities(
             },
             id="operators",
         ),
-        pytest.param(AUTOSAVE_ENTITY, "True", {}, id="autosave"),
+        pytest.param(AUTOSAVE_ENTITY, STATE_ON, {}, id="autosave"),
         pytest.param(DIFFICULTY_ENTITY, "normal", {}, id="difficulty"),
-        pytest.param(ENFORCE_ALLOWLIST_ENTITY, "False", {}, id="enforce_allowlist"),
-        pytest.param(USE_ALLOWLIST_ENTITY, "True", {}, id="use_allowlist"),
+        pytest.param(ENFORCE_ALLOWLIST_ENTITY, STATE_OFF, {}, id="enforce_allowlist"),
+        pytest.param(USE_ALLOWLIST_ENTITY, STATE_ON, {}, id="use_allowlist"),
         pytest.param(MAX_PLAYERS_ENTITY, "20", {}, id="max_players"),
         pytest.param(PAUSE_WHEN_EMPTY_ENTITY, "60", {}, id="pause_when_empty_seconds"),
     ],

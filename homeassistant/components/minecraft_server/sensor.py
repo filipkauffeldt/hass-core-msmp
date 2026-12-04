@@ -41,27 +41,19 @@ KEY_PROTOCOL_VERSION = "protocol_version"
 KEY_VERSION = "version"
 
 KEY_MSMP_PLAYER_IDLE_TIMEOUT = "player_idle_timeout"
-KEY_MSMP_ALLOW_FLIGHT = "allow_flight"
 KEY_MSMP_SPAWN_PROTECTION_RADIUS = "spawn_protection_radius"
-KEY_MSMP_FORCE_GAME_MODE = "force_game_mode"
 KEY_MSMP_GAME_MODE = "msmp_game_mode"
 KEY_MSMP_VIEW_DISTANCE = "view_distance"
 KEY_MSMP_SIMULATION_DISTANCE = "simulation_distance"
-KEY_MSMP_ACCEPT_TRANSFERS = "accept_transfers"
 KEY_MSMP_STATUS_HEARTBEAT_INTERVAL = "status_heartbeat_interval"
 KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL = "operator_user_permission_level"
-KEY_MSMP_HIDE_ONLINE_PLAYERS = "hide_online_players"
-KEY_MSMP_STATUS_REPLIES = "status_replies"
 KEY_MSMP_ENTITY_BROADCAST_RANGE = "entity_broadcast_range"
 KEY_MSMP_ALLOWLIST = "allowlist"
 KEY_MSMP_BANS = "bans"
 KEY_MSMP_IP_BANS = "ip_bans"
 KEY_MSMP_PLAYERS = "players"
 KEY_MSMP_OPERATORS = "operators"
-KEY_MSMP_AUTOSAVE = "autosave"
 KEY_MSMP_DIFFICULTY = "difficulty"
-KEY_MSMP_ENFORCE_ALLOWLIST = "enforce_allowlist"
-KEY_MSMP_USE_ALLOWLIST = "use_allowlist"
 KEY_MSMP_MAX_PLAYERS = "max_players"
 KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS = "pause_when_empty_seconds"
 KEY_GAME_RULES = "game_rules"
@@ -243,26 +235,10 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ALLOW_FLIGHT,
-        translation_key=KEY_MSMP_ALLOW_FLIGHT,
-        data_fn=lambda data: data.server_settings.allow_flight,
-        value_fn=lambda setting: setting.allow_flight,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
         translation_key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
         data_fn=lambda data: data.server_settings.spawn_protection_radius,
         value_fn=lambda setting: setting.radius,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_FORCE_GAME_MODE,
-        translation_key=KEY_MSMP_FORCE_GAME_MODE,
-        data_fn=lambda data: data.server_settings.force_game_mode,
-        value_fn=lambda setting: setting.force,
         attributes_fn=None,
         entity_registry_enabled_default=False,
     ),
@@ -291,14 +267,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ACCEPT_TRANSFERS,
-        translation_key=KEY_MSMP_ACCEPT_TRANSFERS,
-        data_fn=lambda data: data.server_settings.accept_transfers,
-        value_fn=lambda setting: setting.accept_transfers,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
         translation_key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
         native_unit_of_measurement=UnitOfTime.SECONDS,
@@ -312,22 +280,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         translation_key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
         data_fn=lambda data: data.server_settings.operator_user_permission_level,
         value_fn=lambda setting: setting.level,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
-        translation_key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
-        data_fn=lambda data: data.server_settings.hide_online_players,
-        value_fn=lambda setting: setting.hide_online_players,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_STATUS_REPLIES,
-        translation_key=KEY_MSMP_STATUS_REPLIES,
-        data_fn=lambda data: data.server_settings.status_replies,
-        value_fn=lambda setting: setting.status_replies,
         attributes_fn=None,
         entity_registry_enabled_default=False,
     ),
@@ -392,36 +344,12 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_AUTOSAVE,
-        translation_key=KEY_MSMP_AUTOSAVE,
-        data_fn=lambda data: data.server_settings.autosave,
-        value_fn=lambda setting: setting.enabled,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_DIFFICULTY,
         translation_key=KEY_MSMP_DIFFICULTY,
         device_class=SensorDeviceClass.ENUM,
         options=[difficulty.value for difficulty in MsmpDifficultyName],
         data_fn=lambda data: data.server_settings.difficulty,
         value_fn=lambda setting: setting.difficulty,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_ENFORCE_ALLOWLIST,
-        translation_key=KEY_MSMP_ENFORCE_ALLOWLIST,
-        data_fn=lambda data: data.server_settings.enforce_allowlist,
-        value_fn=lambda setting: setting.enforced,
-        attributes_fn=None,
-        entity_registry_enabled_default=False,
-    ),
-    MinecraftServerManagementSensorEntityDescription(
-        key=KEY_MSMP_USE_ALLOWLIST,
-        translation_key=KEY_MSMP_USE_ALLOWLIST,
-        data_fn=lambda data: data.server_settings.use_allowlist,
-        value_fn=lambda setting: setting.used,
         attributes_fn=None,
         entity_registry_enabled_default=False,
     ),
