@@ -1,5 +1,6 @@
 """Config flow for Minecraft Server integration."""
 
+from collections.abc import Mapping
 import logging
 from typing import Any, override
 
@@ -155,6 +156,64 @@ class MinecraftServerConfigFlow(ConfigFlow, domain=DOMAIN):
             finally:
                 await client.close()
         return self._show_management_form(user_input, errors)
+
+    async def async_step_reauth(
+        self,
+        user_input: Mapping[str, Any],
+    ) -> ConfigFlowResult:
+        """Handle reauthentication if secret is invalid."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle reauthication input flow for new secret."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            entry = self._get_reauth_entry()
+            secret = user_input[CONF_MANAGEMENT_SECRET]
+            client = MsmpClient(
+                async_get_clientsession(self.hass),
+                entry.data[CONF_MANAGEMENT_HOST],
+                entry.data[CONF_MANAGEMENT_PORT],
+                secret,
+                tls=entry.data[CONF_MANAGEMENT_TLS],
+            )
+
+            # copied from the async_step_management
+            try:
+                await client.connect()
+                await client.get_server_status()
+            except MsmpAuthError:
+                errors["base"] = "invalid_auth"
+            except MsmpConnectionError as error:
+                _LOGGER.debug("Management connection failed: %s", error)
+                errors["base"] = "management_cannot_connect"
+            except MsmpRequestError as error:
+                _LOGGER.debug(
+                    "Management connection established, but request failed: %s", error
+                )
+                errors["base"] = "management_request_failed"
+            finally:
+                await client.close()
+
+            if not errors:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={CONF_MANAGEMENT_SECRET: secret},
+                )
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_MANAGEMENT_SECRET): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
+            errors=errors,
+        )
 
     def _show_config_form(
         self,
