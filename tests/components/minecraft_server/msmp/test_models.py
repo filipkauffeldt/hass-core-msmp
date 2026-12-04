@@ -1,15 +1,23 @@
 """Tests for the MSMP models."""
 
+from typing import Any
+
 import pytest
 
 from homeassistant.components.minecraft_server.msmp.models import (
+    MsmpDifficulty,
+    MsmpDifficultyName,
     MsmpGameMode,
     MsmpGameModeName,
+    MsmpIpBan,
+    MsmpOperator,
     MsmpPlayer,
     MsmpServerStatus,
+    MsmpUserBan,
 )
 
 PLAYER_RESULT = {"id": "853c80ef-3c37-49fd-aa49-938b674adae6", "name": "jeb_"}
+PLAYER = MsmpPlayer(id=PLAYER_RESULT["id"], name="jeb_")
 STATUS_RESULT = {
     "started": True,
     "version": {"name": "1.21.9", "protocol": 773},
@@ -84,3 +92,70 @@ def test_server_status_from_result_no_mutation() -> None:
     MsmpServerStatus.from_result(result)
 
     assert "players" not in result
+
+
+@pytest.mark.parametrize(
+    ("model", "result", "expected"),
+    [
+        pytest.param(
+            MsmpOperator,
+            {
+                "player": PLAYER_RESULT,
+                "permissionLevel": 4,
+                "bypassesPlayerLimit": True,
+            },
+            MsmpOperator(player=PLAYER, permission_level=4, bypasses_player_limit=True),
+            id="operator",
+        ),
+        pytest.param(
+            MsmpUserBan,
+            {
+                "player": PLAYER_RESULT,
+                "reason": "Griefing",
+                "source": "Server",
+                "expires": "2026-12-31T00:00:00Z",
+            },
+            MsmpUserBan(
+                player=PLAYER,
+                reason="Griefing",
+                source="Server",
+                expires="2026-12-31T00:00:00Z",
+            ),
+            id="user-ban",
+        ),
+        pytest.param(
+            MsmpIpBan,
+            {
+                "ip": "192.168.0.1",
+                "reason": "Griefing",
+                "source": "Server",
+                "expires": "",
+            },
+            MsmpIpBan(ip="192.168.0.1", reason="Griefing", source="Server", expires=""),
+            id="ip-ban",
+        ),
+    ],
+)
+def test_entry_from_result(model: Any, result: dict[str, Any], expected: Any) -> None:
+    """Test the list endpoints' entries are parsed into typed models."""
+    assert model.from_result(result) == expected
+
+
+@pytest.mark.parametrize(
+    ("result", "difficulty"),
+    [
+        pytest.param("peaceful", MsmpDifficultyName.PEACEFUL, id="peaceful"),
+        pytest.param("easy", MsmpDifficultyName.EASY, id="easy"),
+        pytest.param("normal", MsmpDifficultyName.NORMAL, id="normal"),
+        pytest.param("hard", MsmpDifficultyName.HARD, id="hard"),
+    ],
+)
+def test_difficulty_from_result(result: str, difficulty: MsmpDifficultyName) -> None:
+    """Test each difficulty the protocol defines is accepted."""
+    assert MsmpDifficulty.from_result(result) == MsmpDifficulty(difficulty=difficulty)
+
+
+def test_difficulty_from_result_invalid() -> None:
+    """Test a difficulty the protocol does not define is rejected."""
+    with pytest.raises(ValueError, match="is not a valid MsmpDifficultyName"):
+        MsmpDifficulty.from_result("hardcore")

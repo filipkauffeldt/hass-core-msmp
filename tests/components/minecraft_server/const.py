@@ -16,12 +16,36 @@ from mcstatus.responses import (
 
 from homeassistant.components.minecraft_server.api import MinecraftServerData
 from homeassistant.components.minecraft_server.msmp.models import (
+    MsmpAcceptTransfers,
+    MsmpAllowFlight,
+    MsmpAutosave,
     MsmpClientResponse,
+    MsmpDifficulty,
+    MsmpDifficultyName,
+    MsmpEnforceAllowlist,
+    MsmpEntityBroadcastRange,
+    MsmpForceGameMode,
     MsmpGameMode,
     MsmpGameModeName,
+    MsmpGameRule,
+    MsmpGameRules,
+    MsmpHideOnlinePlayers,
+    MsmpIpBan,
+    MsmpMaxPlayers,
+    MsmpOperator,
+    MsmpOperatorUserPermissionLevel,
+    MsmpPauseWhenEmptySeconds,
     MsmpPlayer,
+    MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
+    MsmpSimulationDistance,
+    MsmpSpawnProtectionRadius,
+    MsmpStatusHeartbeatInterval,
+    MsmpStatusReplies,
+    MsmpUseAllowlist,
+    MsmpUserBan,
+    MsmpViewDistance,
 )
 
 TEST_CONFIG_ENTRY_ID: str = "01234567890123456789012345678901"
@@ -90,14 +114,64 @@ TEST_LEGACY_JAVA_STATUS_RESPONSE = LegacyStatusResponse(
     latency=5,
 )
 
+TEST_MSMP_PLAYER = MsmpPlayer(id="853c80ef-3c37-49fd-aa49-938b674adae6", name="jeb_")
+
 TEST_MSMP_RESPONSE = MsmpClientResponse(
     server_status=MsmpServerStatus(
         started=True,
         version_name="Dummy Version",
         protocol_version=123,
-        players=[MsmpPlayer(id="853c80ef-3c37-49fd-aa49-938b674adae6", name="jeb_")],
+        players=[TEST_MSMP_PLAYER],
     ),
     server_settings=MsmpServerSettings(
-        game_mode=MsmpGameMode(game_mode=MsmpGameModeName.SURVIVAL)
+        player_idle_timeout=MsmpPlayerIdleTimeout(player_idle_timeout=60),
+        allow_flight=MsmpAllowFlight(allow_flight=False),
+        spawn_protection_radius=MsmpSpawnProtectionRadius(radius=16),
+        force_game_mode=MsmpForceGameMode(force=True),
+        game_mode=MsmpGameMode(game_mode=MsmpGameModeName.SURVIVAL),
+        view_distance=MsmpViewDistance(distance=10),
+        simulation_distance=MsmpSimulationDistance(distance=10),
+        accept_transfers=MsmpAcceptTransfers(accept_transfers=False),
+        status_heartbeat_interval=MsmpStatusHeartbeatInterval(interval=0),
+        operator_user_permission_level=MsmpOperatorUserPermissionLevel(level=4),
+        hide_online_players=MsmpHideOnlinePlayers(hide_online_players=False),
+        status_replies=MsmpStatusReplies(status_replies=True),
+        entity_broadcast_range=MsmpEntityBroadcastRange(percentage=100),
+        autosave=MsmpAutosave(enabled=True),
+        difficulty=MsmpDifficulty(difficulty=MsmpDifficultyName.NORMAL),
+        enforce_allowlist=MsmpEnforceAllowlist(enforced=False),
+        use_allowlist=MsmpUseAllowlist(used=True),
+        max_players=MsmpMaxPlayers(max_players=20),
+        pause_when_empty_seconds=MsmpPauseWhenEmptySeconds(seconds=60),
     ),
+    game_rules=MsmpGameRules(
+        rules=[MsmpGameRule(type="bool", key="doDaylightCycle", value=True)]
+    ),
+    allowlist=[MsmpPlayer(id="11111111-1111-1111-1111-111111111111", name="Player 1")],
+    bans=[
+        MsmpUserBan(
+            player=MsmpPlayer(
+                id="22222222-2222-2222-2222-222222222222", name="Player 2"
+            ),
+            reason="Banned by an operator.",
+            source="Server",
+            expires="",
+        )
+    ],
+    ip_bans=[
+        MsmpIpBan(
+            ip="192.168.0.1",
+            reason="Banned by an operator.",
+            source="Server",
+            expires="",
+        )
+    ],
+    players=[TEST_MSMP_PLAYER],
+    operators=[
+        MsmpOperator(
+            player=TEST_MSMP_PLAYER,
+            permission_level=4,
+            bypasses_player_limit=True,
+        )
+    ],
 )

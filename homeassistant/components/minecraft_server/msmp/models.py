@@ -12,28 +12,39 @@ from typing import Any, Self
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
 
-    server_status: MsmpServerStatus | None = None
-    server_settings: MsmpServerSettings | None = None
-    game_rules: MsmpGameRules | None = None
+    server_status: MsmpServerStatus
+    server_settings: MsmpServerSettings
+    game_rules: MsmpGameRules
+    allowlist: list[MsmpPlayer]
+    bans: list[MsmpUserBan]
+    ip_bans: list[MsmpIpBan]
+    players: list[MsmpPlayer]
+    operators: list[MsmpOperator]
 
 
 @dataclass
 class MsmpServerSettings:
     """The `minecraft:serversettings` group contains many endpoints; this class groups those together."""
 
-    player_idle_timeout: MsmpPlayerIdleTimeout | None = None
-    allow_flight: MsmpAllowFlight | None = None
-    spawn_protection_radius: MsmpSpawnProtectionRadius | None = None
-    force_game_mode: MsmpForceGameMode | None = None
-    game_mode: MsmpGameMode | None = None
-    view_distance: MsmpViewDistance | None = None
-    simulation_distance: MsmpSimulationDistance | None = None
-    accept_transfers: MsmpAcceptTransfers | None = None
-    status_heartbeat_interval: MsmpStatusHeartbeatInterval | None = None
-    operator_user_permission_level: MsmpOperatorUserPermissionLevel | None = None
-    hide_online_players: MsmpHideOnlinePlayers | None = None
-    status_replies: MsmpStatusReplies | None = None
-    entity_broadcast_range: MsmpEntityBroadcastRange | None = None
+    player_idle_timeout: MsmpPlayerIdleTimeout
+    allow_flight: MsmpAllowFlight
+    spawn_protection_radius: MsmpSpawnProtectionRadius
+    force_game_mode: MsmpForceGameMode
+    game_mode: MsmpGameMode
+    view_distance: MsmpViewDistance
+    simulation_distance: MsmpSimulationDistance
+    accept_transfers: MsmpAcceptTransfers
+    status_heartbeat_interval: MsmpStatusHeartbeatInterval
+    operator_user_permission_level: MsmpOperatorUserPermissionLevel
+    hide_online_players: MsmpHideOnlinePlayers
+    status_replies: MsmpStatusReplies
+    entity_broadcast_range: MsmpEntityBroadcastRange
+    autosave: MsmpAutosave
+    difficulty: MsmpDifficulty
+    enforce_allowlist: MsmpEnforceAllowlist
+    use_allowlist: MsmpUseAllowlist
+    max_players: MsmpMaxPlayers
+    pause_when_empty_seconds: MsmpPauseWhenEmptySeconds
 
 
 @dataclass
@@ -73,6 +84,64 @@ class MsmpPlayer:
     def from_result(cls, result: dict[str, Any]) -> Self:
         """Build a player from its JSON representation."""
         return cls(id=result["id"], name=result["name"])
+
+
+@dataclass
+class MsmpOperator:
+    """An operator on the server."""
+
+    player: MsmpPlayer
+    permission_level: int
+    bypasses_player_limit: bool
+
+    @classmethod
+    def from_result(cls, result: dict[str, Any]) -> Self:
+        """Build an operator from its JSON representation."""
+        return cls(
+            player=MsmpPlayer.from_result(result["player"]),
+            permission_level=result["permissionLevel"],
+            bypasses_player_limit=result["bypassesPlayerLimit"],
+        )
+
+
+@dataclass
+class MsmpUserBan:
+    """A banned player."""
+
+    player: MsmpPlayer
+    reason: str
+    source: str
+    expires: str
+
+    @classmethod
+    def from_result(cls, result: dict[str, Any]) -> Self:
+        """Build a banned player from its JSON representation."""
+        return cls(
+            player=MsmpPlayer.from_result(result["player"]),
+            reason=result["reason"],
+            source=result["source"],
+            expires=result["expires"],
+        )
+
+
+@dataclass
+class MsmpIpBan:
+    """A banned IP address."""
+
+    ip: str
+    reason: str
+    source: str
+    expires: str
+
+    @classmethod
+    def from_result(cls, result: dict[str, Any]) -> Self:
+        """Build a banned IP address from its JSON representation."""
+        return cls(
+            ip=result["ip"],
+            reason=result["reason"],
+            source=result["source"],
+            expires=result["expires"],
+        )
 
 
 @dataclass
@@ -263,3 +332,87 @@ class MsmpEntityBroadcastRange:
     def from_result(cls, result: int) -> Self:
         """Build the entity broadcast range from the method's result."""
         return cls(percentage=result)
+
+
+@dataclass
+class MsmpAutosave:
+    """Whether automatic world saving is enabled, as returned by `minecraft:serversettings/autosave`."""
+
+    enabled: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the autosave setting from the method's result."""
+        return cls(enabled=result)
+
+
+class MsmpDifficultyName(StrEnum):
+    """The difficulty levels the protocol defines."""
+
+    PEACEFUL = "peaceful"
+    EASY = "easy"
+    NORMAL = "normal"
+    HARD = "hard"
+
+
+@dataclass
+class MsmpDifficulty:
+    """The difficulty level of the server, as returned by `minecraft:serversettings/difficulty`."""
+
+    difficulty: MsmpDifficultyName
+
+    @classmethod
+    def from_result(cls, result: str) -> Self:
+        """Build the difficulty from the method's result.
+
+        Raises ValueError if the result is not one of the protocol's difficulty levels.
+        """
+        return cls(difficulty=MsmpDifficultyName(result))
+
+
+@dataclass
+class MsmpEnforceAllowlist:
+    """Whether the allowlist is enforced, as returned by `minecraft:serversettings/enforce_allowlist`."""
+
+    enforced: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the enforce allowlist setting from the method's result."""
+        return cls(enforced=result)
+
+
+@dataclass
+class MsmpUseAllowlist:
+    """Whether the allowlist is used, as returned by `minecraft:serversettings/use_allowlist`."""
+
+    used: bool
+
+    @classmethod
+    def from_result(cls, result: bool) -> Self:
+        """Build the use allowlist setting from the method's result."""
+        return cls(used=result)
+
+
+@dataclass
+class MsmpMaxPlayers:
+    """The maximum number of players, as returned by `minecraft:serversettings/max_players`."""
+
+    max_players: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the maximum number of players from the method's result."""
+        return cls(max_players=result)
+
+
+@dataclass
+class MsmpPauseWhenEmptySeconds:
+    """The seconds before pausing an empty server, as returned by `minecraft:serversettings/pause_when_empty_seconds`."""
+
+    seconds: int
+
+    @classmethod
+    def from_result(cls, result: int) -> Self:
+        """Build the pause when empty setting from the method's result."""
+        return cls(seconds=result)

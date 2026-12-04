@@ -119,11 +119,6 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
         )
 
     @override
-    async def _async_setup(self) -> None:
-        """Set up the Minecraft Server management data coordinator."""
-        await self.client.connect()
-
-    @override
     async def _async_update_data(self) -> MsmpClientResponse:
         """Reconnect if the socket was closed, then fetch all MSMP values."""
         try:
