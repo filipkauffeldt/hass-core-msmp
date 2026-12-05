@@ -118,23 +118,27 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
 
     @override
     async def _async_update_data(self) -> MsmpClientResponse:
-        """Reconnect if the socket was closed, then fetch all MSMP values."""
+        """Fetch all MSMP values, replacing a dead socket if needed."""
         try:
-            await self._async_connect_if_disconnected()
-            return await self.client.get_all()
+            return await self._async_get_all()
         except MsmpAuthError as error:
             raise UpdateFailed(f"Management secret was rejected: {error}") from error
         except MsmpConnectionError as error:
-            # A timed-out socket can still look open, so force a new one next poll
             await self.client.close()
             raise UpdateFailed(f"Management connection failed: {error}") from error
         except MsmpError as error:
             raise UpdateFailed(f"Management request failed: {error}") from error
 
-    async def _async_connect_if_disconnected(self) -> None:
-        """Open a new socket if there is none or the server closed it."""
-        if not self.client.connected:
-            await self.client.connect()
+    async def _async_get_all(self) -> MsmpClientResponse:
+        """Fetch over the open socket, or over a new one if that socket fails."""
+        if self.client.connected:
+            try:
+                return await self.client.get_all()
+            except MsmpConnectionError:
+                # A socket that times out can still look open
+                await self.client.close()
+        await self.client.connect()
+        return await self.client.get_all()
 
     @override
     async def async_shutdown(self) -> None:
