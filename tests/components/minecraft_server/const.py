@@ -32,6 +32,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpHideOnlinePlayers,
     MsmpIpBan,
     MsmpMaxPlayers,
+    MsmpMotd,
     MsmpOperator,
     MsmpOperatorUserPermissionLevel,
     MsmpPauseWhenEmptySeconds,
@@ -143,6 +144,7 @@ TEST_MSMP_RESPONSE = MsmpClientResponse(
         use_allowlist=MsmpUseAllowlist(used=True),
         max_players=MsmpMaxPlayers(max_players=20),
         pause_when_empty_seconds=MsmpPauseWhenEmptySeconds(seconds=60),
+        motd=MsmpMotd(message="A Minecraft Server"),
     ),
     game_rules=MsmpGameRules(
         rules=[MsmpGameRule(type="bool", key="doDaylightCycle", value=True)]

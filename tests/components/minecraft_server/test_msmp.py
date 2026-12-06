@@ -49,6 +49,7 @@ MANAGEMENT_CONNECTION_ENTITY = (
     "binary_sensor.mc_dummyserver_com_25566_management_connection"
 )
 MAX_PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_maximum_players"
+MOTD_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_world_message"
 OPERATORS_ENTITY = "sensor.mc_dummyserver_com_25566_operators"
 PAUSE_WHEN_EMPTY_ENTITY = "sensor.mc_dummyserver_com_25566_pause_when_empty"
 PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_connected_players"
@@ -172,6 +173,7 @@ async def test_msmp_entities(
         pytest.param(USE_ALLOWLIST_ENTITY, STATE_ON, {}, id="use_allowlist"),
         pytest.param(MAX_PLAYERS_ENTITY, "20", {}, id="max_players"),
         pytest.param(PAUSE_WHEN_EMPTY_ENTITY, "60", {}, id="pause_when_empty_seconds"),
+        pytest.param(MOTD_ENTITY, "A Minecraft Server", {}, id="motd"),
     ],
 )
 async def test_msmp_endpoint_sensors(
