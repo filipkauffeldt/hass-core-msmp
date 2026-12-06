@@ -432,6 +432,29 @@ async def test_get_player_idle_timeout(
     assert await asyncio.wait_for(call, timeout=1) == MsmpPlayerIdleTimeout(60)
 
 
+@pytest.mark.parametrize(
+    ("getter_name", "malformed_result"),
+    [
+        pytest.param("get_player_idle_timeout", True, id="integer-response"),
+        pytest.param("get_allow_flight", 1, id="boolean-response"),
+    ],
+)
+async def test_getter_invalid_result_raises_request_error(
+    getter_name: str,
+    malformed_result: object,
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test malformed scalar responses are reported as MSMP request errors."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(getattr(client, getter_name)())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], malformed_result)
+
+    with pytest.raises(MsmpRequestError, match="Unexpected .* response"):
+        await asyncio.wait_for(call, timeout=1)
+
+
 async def test_get_allow_flight(
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
