@@ -119,7 +119,6 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.LEGACY_JAVA_EDITION,
         },
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_PLAYERS_MAX,
@@ -132,7 +131,6 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.BEDROCK_EDITION,
             MinecraftServerType.LEGACY_JAVA_EDITION,
         },
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_LATENCY,
@@ -180,7 +178,6 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.BEDROCK_EDITION,
         },
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_GAME_MODE,
@@ -212,7 +209,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=get_extra_state_attributes_game_rules,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_PLAYER_IDLE_TIMEOUT,
@@ -225,7 +221,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_ALLOW_FLIGHT,
@@ -238,7 +233,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SPAWN_PROTECTION_RADIUS,
@@ -251,7 +245,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_FORCE_GAME_MODE,
@@ -264,7 +257,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_GAME_MODE,
@@ -277,7 +269,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_VIEW_DISTANCE,
@@ -290,7 +281,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_SIMULATION_DISTANCE,
@@ -303,7 +293,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_ACCEPT_TRANSFERS,
@@ -316,7 +305,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_HEARTBEAT_INTERVAL,
@@ -330,7 +318,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_OPERATOR_USER_PERMISSION_LEVEL,
@@ -345,7 +332,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_HIDE_ONLINE_PLAYERS,
@@ -360,7 +346,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_STATUS_REPLIES,
@@ -375,7 +360,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
     MinecraftServerManagementSensorEntityDescription(
         key=KEY_MSMP_ENTITY_BROADCAST_RANGE,
@@ -391,7 +375,6 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
             else None
         ),
         attributes_fn=None,
-        entity_registry_enabled_default=False,
     ),
 ]
 
