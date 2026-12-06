@@ -146,6 +146,9 @@
         'max_players': dict({
           'max_players': 20,
         }),
+        'motd': dict({
+          'message': 'A Minecraft Server',
+        }),
         'operator_user_permission_level': dict({
           'level': 4,
         }),

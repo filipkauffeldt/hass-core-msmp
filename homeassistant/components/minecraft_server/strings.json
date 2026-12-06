@@ -117,6 +117,9 @@
       "msmp_game_mode": {
         "name": "MSMP Game mode"
       },
+      "msmp_motd": {
+        "name": "MSMP World message"
+      },
       "msmp_protocol_version": {
         "name": "MSMP Protocol version"
       },

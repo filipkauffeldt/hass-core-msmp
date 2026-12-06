@@ -32,6 +32,7 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpHideOnlinePlayers,
     MsmpIpBan,
     MsmpMaxPlayers,
+    MsmpMotd,
     MsmpOperator,
     MsmpOperatorUserPermissionLevel,
     MsmpPauseWhenEmptySeconds,
@@ -106,6 +107,7 @@ ALL_RESULTS: dict[str, Any] = {
     "minecraft:serversettings/use_allowlist": True,
     "minecraft:serversettings/max_players": 7,
     "minecraft:serversettings/pause_when_empty_seconds": 30,
+    "minecraft:serversettings/motd": "A Minecraft Server",
 }
 
 
@@ -502,6 +504,31 @@ async def test_get_difficulty_invalid_result(
 @pytest.mark.parametrize(
     "malformed_result",
     [
+        pytest.param({"message": "Hello"}, id="wrapped-in-object"),
+        pytest.param(5, id="not-a-string"),
+        pytest.param(None, id="no-result"),
+    ],
+)
+async def test_get_motd_invalid_result(
+    malformed_result: dict[str, str] | int | None,
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a result that is not a string is a request error."""
+    client, fake_ws = fake_ws_client
+    motd_call = asyncio.create_task(client.get_motd())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], malformed_result)
+
+    with pytest.raises(
+        MsmpRequestError, match="Unexpected minecraft:serversettings/motd response"
+    ):
+        await asyncio.wait_for(motd_call, timeout=1)
+
+
+@pytest.mark.parametrize(
+    "malformed_result",
+    [
         pytest.param({}, id="empty-object"),
         pytest.param({"started": True, "players": []}, id="missing-version"),
         pytest.param(
@@ -665,6 +692,13 @@ async def test_get_server_status_raises_request_error_when_result_is_malformed(
             60,
             MsmpPauseWhenEmptySeconds(60),
             id="pause_when_empty_seconds",
+        ),
+        pytest.param(
+            "get_motd",
+            "minecraft:serversettings/motd",
+            "A Minecraft Server",
+            MsmpMotd("A Minecraft Server"),
+            id="motd",
         ),
     ],
 )
