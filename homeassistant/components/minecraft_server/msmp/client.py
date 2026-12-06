@@ -3,12 +3,14 @@
 This module must not import anything from Home Assistant.
 """
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Awaitable, Callable
+import logging
 from typing import Any, Self, TypeVar
 
 import aiohttp
 
-from .exceptions import MsmpRequestError
+from .exceptions import MsmpError, MsmpRequestError
 from .models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
@@ -31,6 +33,7 @@ from .models import (
 from .ws_connection import DEFAULT_TLS, WsConnection
 
 _ResultT = TypeVar("_ResultT")
+_LOGGER = logging.getLogger(__name__)
 
 
 def _parse_result(
@@ -43,6 +46,13 @@ def _parse_result(
         raise MsmpRequestError(
             f"Unexpected {description} response: {result!r}"
         ) from err
+
+
+def _unwrap_endpoint_result(result: _ResultT | MsmpError | None) -> _ResultT | None:
+    """Re-raise an MSMP error returned by an endpoint task."""
+    if isinstance(result, MsmpError):
+        raise result
+    return result
 
 
 class MsmpClient:
@@ -198,28 +208,110 @@ class MsmpClient:
             result, MsmpEntityBroadcastRange.from_result, "entity broadcast range"
         )
 
-    async def get_all(self) -> MsmpClientResponse:
-        """Return all available endpoints.
+    async def _get_endpoint(
+        self, getter: Callable[[], Awaitable[_ResultT]], description: str
+    ) -> _ResultT | MsmpError | None:
+        """Convert request errors to None and return other MSMP errors."""
+        try:
+            return await getter()
+        except MsmpRequestError as err:
+            _LOGGER.warning("MSMP endpoint %s failed: %s", description, err)
+            return None
+        except MsmpError as err:
+            return err
 
-        Raises MsmpRequestError if any server's answer is not valid.
+    async def get_all(self) -> MsmpClientResponse:
+        """Return all endpoints, leaving failed request-level results as None.
+
+        Connection errors still propagate so the caller can reconnect.
         """
+        async with asyncio.TaskGroup() as task_group:
+            server_status = task_group.create_task(
+                self._get_endpoint(self.get_server_status, "server status")
+            )
+            game_rules = task_group.create_task(
+                self._get_endpoint(self.get_game_rules, "game rules")
+            )
+            player_idle_timeout = task_group.create_task(
+                self._get_endpoint(self.get_player_idle_timeout, "player idle timeout")
+            )
+            allow_flight = task_group.create_task(
+                self._get_endpoint(self.get_allow_flight, "allow flight")
+            )
+            spawn_protection_radius = task_group.create_task(
+                self._get_endpoint(
+                    self.get_spawn_protection_radius, "spawn protection radius"
+                )
+            )
+            force_game_mode = task_group.create_task(
+                self._get_endpoint(self.get_force_game_mode, "force game mode")
+            )
+            game_mode = task_group.create_task(
+                self._get_endpoint(self.get_game_mode, "game mode")
+            )
+            view_distance = task_group.create_task(
+                self._get_endpoint(self.get_view_distance, "view distance")
+            )
+            simulation_distance = task_group.create_task(
+                self._get_endpoint(self.get_simulation_distance, "simulation distance")
+            )
+            accept_transfers = task_group.create_task(
+                self._get_endpoint(self.get_accept_transfers, "accept transfers")
+            )
+            status_heartbeat_interval = task_group.create_task(
+                self._get_endpoint(
+                    self.get_status_heartbeat_interval, "status heartbeat interval"
+                )
+            )
+            operator_user_permission_level = task_group.create_task(
+                self._get_endpoint(
+                    self.get_operator_user_permission_level,
+                    "operator user permission level",
+                )
+            )
+            hide_online_players = task_group.create_task(
+                self._get_endpoint(self.get_hide_online_players, "hide online players")
+            )
+            status_replies = task_group.create_task(
+                self._get_endpoint(self.get_status_replies, "status replies")
+            )
+            entity_broadcast_range = task_group.create_task(
+                self._get_endpoint(
+                    self.get_entity_broadcast_range, "entity broadcast range"
+                )
+            )
+
         return MsmpClientResponse(
-            server_status=await self.get_server_status(),
-            game_rules=await self.get_game_rules(),
+            server_status=_unwrap_endpoint_result(server_status.result()),
+            game_rules=_unwrap_endpoint_result(game_rules.result()),
             server_settings=MsmpServerSettings(
-                player_idle_timeout=await self.get_player_idle_timeout(),
-                allow_flight=await self.get_allow_flight(),
-                spawn_protection_radius=await self.get_spawn_protection_radius(),
-                force_game_mode=await self.get_force_game_mode(),
-                game_mode=await self.get_game_mode(),
-                view_distance=await self.get_view_distance(),
-                simulation_distance=await self.get_simulation_distance(),
-                accept_transfers=await self.get_accept_transfers(),
-                status_heartbeat_interval=await self.get_status_heartbeat_interval(),
-                operator_user_permission_level=await self.get_operator_user_permission_level(),
-                hide_online_players=await self.get_hide_online_players(),
-                status_replies=await self.get_status_replies(),
-                entity_broadcast_range=await self.get_entity_broadcast_range(),
+                player_idle_timeout=_unwrap_endpoint_result(
+                    player_idle_timeout.result()
+                ),
+                allow_flight=_unwrap_endpoint_result(allow_flight.result()),
+                spawn_protection_radius=_unwrap_endpoint_result(
+                    spawn_protection_radius.result()
+                ),
+                force_game_mode=_unwrap_endpoint_result(force_game_mode.result()),
+                game_mode=_unwrap_endpoint_result(game_mode.result()),
+                view_distance=_unwrap_endpoint_result(view_distance.result()),
+                simulation_distance=_unwrap_endpoint_result(
+                    simulation_distance.result()
+                ),
+                accept_transfers=_unwrap_endpoint_result(accept_transfers.result()),
+                status_heartbeat_interval=_unwrap_endpoint_result(
+                    status_heartbeat_interval.result()
+                ),
+                operator_user_permission_level=_unwrap_endpoint_result(
+                    operator_user_permission_level.result()
+                ),
+                hide_online_players=_unwrap_endpoint_result(
+                    hide_online_players.result()
+                ),
+                status_replies=_unwrap_endpoint_result(status_replies.result()),
+                entity_broadcast_range=_unwrap_endpoint_result(
+                    entity_broadcast_range.result()
+                ),
             ),
         )
 

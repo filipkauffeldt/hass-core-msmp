@@ -45,6 +45,26 @@ STATUS_RESULT = {
     "version": {"name": "1.21.9", "protocol": 773},
     "players": [{"id": "853c80ef-3c37-49fd-aa49-938b674adae6", "name": "jeb_"}],
 }
+GET_ALL_ENDPOINTS = {
+    "get_server_status": ("server_status",),
+    "get_game_rules": ("game_rules",),
+    "get_player_idle_timeout": ("server_settings", "player_idle_timeout"),
+    "get_allow_flight": ("server_settings", "allow_flight"),
+    "get_spawn_protection_radius": ("server_settings", "spawn_protection_radius"),
+    "get_force_game_mode": ("server_settings", "force_game_mode"),
+    "get_game_mode": ("server_settings", "game_mode"),
+    "get_view_distance": ("server_settings", "view_distance"),
+    "get_simulation_distance": ("server_settings", "simulation_distance"),
+    "get_accept_transfers": ("server_settings", "accept_transfers"),
+    "get_status_heartbeat_interval": ("server_settings", "status_heartbeat_interval"),
+    "get_operator_user_permission_level": (
+        "server_settings",
+        "operator_user_permission_level",
+    ),
+    "get_hide_online_players": ("server_settings", "hide_online_players"),
+    "get_status_replies": ("server_settings", "status_replies"),
+    "get_entity_broadcast_range": ("server_settings", "entity_broadcast_range"),
+}
 
 
 def create_mock_ws() -> MagicMock:
@@ -614,3 +634,47 @@ async def test_get_entity_broadcast_range(
 
     assert request["method"] == "minecraft:serversettings/entity_broadcast_range"
     assert await asyncio.wait_for(call, timeout=1) == MsmpEntityBroadcastRange(100)
+
+
+@pytest.mark.parametrize(("getter_name", "response_path"), GET_ALL_ENDPOINTS.items())
+async def test_get_all_returns_none_for_request_error(
+    client: MsmpClient,
+    monkeypatch: pytest.MonkeyPatch,
+    getter_name: str,
+    response_path: tuple[str, ...],
+) -> None:
+    """Test a request error only omits that endpoint from the batch."""
+    endpoint_result = object()
+    for endpoint in GET_ALL_ENDPOINTS:
+        monkeypatch.setattr(client, endpoint, AsyncMock(return_value=endpoint_result))
+    monkeypatch.setattr(
+        client, getter_name, AsyncMock(side_effect=MsmpRequestError("unsupported"))
+    )
+
+    expected_results = dict.fromkeys(GET_ALL_ENDPOINTS.values(), endpoint_result)
+    expected_results[response_path] = None
+
+    result = await client.get_all()
+
+    for path, expected in expected_results.items():
+        actual = result
+        for attribute in path:
+            actual = getattr(actual, attribute)
+        assert actual is expected
+
+
+async def test_get_all_propagates_connection_errors(
+    client: MsmpClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test connection errors still reach the coordinator for reconnect handling."""
+    endpoint_result = object()
+    for endpoint in GET_ALL_ENDPOINTS:
+        monkeypatch.setattr(client, endpoint, AsyncMock(return_value=endpoint_result))
+    monkeypatch.setattr(
+        client,
+        "get_server_status",
+        AsyncMock(side_effect=MsmpConnectionError("connection closed")),
+    )
+
+    with pytest.raises(MsmpConnectionError, match="connection closed"):
+        await client.get_all()
