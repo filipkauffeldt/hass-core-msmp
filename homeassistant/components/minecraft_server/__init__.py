@@ -48,9 +48,6 @@ async def async_setup_entry(
     await status_coordinator.async_config_entry_first_refresh()
     management_coordinator = await _async_set_up_management_coordinator(hass, entry)
 
-    if management_coordinator is not None:
-        await management_coordinator.async_config_entry_first_refresh()
-
     entry.runtime_data = MinecraftServerRuntimeData(
         status=status_coordinator, management=management_coordinator
     )
