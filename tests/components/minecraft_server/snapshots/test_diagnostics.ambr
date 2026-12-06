@@ -101,10 +101,23 @@
     'config_entry_options': dict({
     }),
     'management_data': dict({
+      'game_rules': None,
       'server_settings': dict({
+        'accept_transfers': None,
+        'allow_flight': None,
+        'entity_broadcast_range': None,
+        'force_game_mode': None,
         'game_mode': dict({
           'game_mode': 'survival',
         }),
+        'hide_online_players': None,
+        'operator_user_permission_level': None,
+        'player_idle_timeout': None,
+        'simulation_distance': None,
+        'spawn_protection_radius': None,
+        'status_heartbeat_interval': None,
+        'status_replies': None,
+        'view_distance': None,
       }),
       'server_status': dict({
         'players': '**REDACTED**',
