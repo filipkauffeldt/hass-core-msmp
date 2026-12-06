@@ -119,6 +119,7 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.LEGACY_JAVA_EDITION,
         },
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_PLAYERS_MAX,
@@ -131,6 +132,7 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.BEDROCK_EDITION,
             MinecraftServerType.LEGACY_JAVA_EDITION,
         },
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_LATENCY,
@@ -178,6 +180,7 @@ SENSOR_DESCRIPTIONS = [
             MinecraftServerType.BEDROCK_EDITION,
         },
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MinecraftServerSensorEntityDescription(
         key=KEY_GAME_MODE,
