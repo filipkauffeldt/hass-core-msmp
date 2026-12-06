@@ -1,12 +1,13 @@
 """Tests for the Minecraft Server integration."""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from mcstatus import JavaServer
 import pytest
 
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
 from homeassistant.components.minecraft_server.const import DOMAIN
+from homeassistant.components.minecraft_server.msmp.client import MsmpClient
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_NAME, CONF_PORT
@@ -132,10 +133,14 @@ def create_v1_mock_binary_sensor_entity_entry(
     }
 
 
-async def test_setup_and_unload_entry(
+async def test_setup_and_unload_entry_without_msmp(
     hass: HomeAssistant, java_mock_config_entry: MockConfigEntry
 ) -> None:
-    """Test successful entry setup and unload."""
+    """Test successful entry setup and unload without an MSMP client."""
+    msmp_mock = MagicMock(spec=MsmpClient)
+    msmp_mock.connect = AsyncMock(return_value=None)
+    msmp_mock.close = AsyncMock(return_value=True)
+
     java_mock_config_entry.add_to_hass(hass)
 
     with (
@@ -147,6 +152,10 @@ async def test_setup_and_unload_entry(
             "homeassistant.components.minecraft_server.api.JavaServer.async_status",
             return_value=TEST_JAVA_STATUS_RESPONSE,
         ),
+        patch(
+            "homeassistant.components.minecraft_server.coordinator.MsmpClient",
+            return_value=msmp_mock,
+        ),
     ):
         assert await hass.config_entries.async_setup(java_mock_config_entry.entry_id)
         await hass.async_block_till_done()
@@ -156,6 +165,47 @@ async def test_setup_and_unload_entry(
     await hass.async_block_till_done()
     assert not hass.data.get(DOMAIN)
     assert java_mock_config_entry.state is ConfigEntryState.NOT_LOADED
+
+    msmp_mock.connect.assert_not_called()
+    msmp_mock.close.assert_not_called()
+
+
+async def test_setup_and_unload_entry_with_msmp(
+    hass: HomeAssistant, msmp_mock_config_entry: MockConfigEntry
+) -> None:
+    """Test successful entry setup and unload with an MSMP client."""
+    msmp_mock = MagicMock(spec=MsmpClient)
+    msmp_mock.connected = False
+    msmp_mock.connect = AsyncMock(return_value=None)
+    msmp_mock.close = AsyncMock(return_value=True)
+
+    msmp_mock_config_entry.add_to_hass(hass)
+
+    with (
+        patch(
+            "homeassistant.components.minecraft_server.api.JavaServer.async_lookup",
+            return_value=JavaServer(host=TEST_HOST, port=TEST_PORT),
+        ),
+        patch(
+            "homeassistant.components.minecraft_server.api.JavaServer.async_status",
+            return_value=TEST_JAVA_STATUS_RESPONSE,
+        ),
+        patch(
+            "homeassistant.components.minecraft_server.coordinator.MsmpClient",
+            return_value=msmp_mock,
+        ),
+    ):
+        assert await hass.config_entries.async_setup(msmp_mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+        assert msmp_mock_config_entry.state is ConfigEntryState.LOADED
+
+    assert await hass.config_entries.async_unload(msmp_mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not hass.data.get(DOMAIN)
+    assert msmp_mock_config_entry.state is ConfigEntryState.NOT_LOADED
+
+    msmp_mock.connect.assert_called_once()
+    msmp_mock.close.assert_called_once()
 
 
 async def test_setup_entry_lookup_failure(
