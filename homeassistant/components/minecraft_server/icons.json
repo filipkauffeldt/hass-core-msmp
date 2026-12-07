@@ -1,6 +1,40 @@
 {
   "entity": {
     "binary_sensor": {
+      "accept_transfers": {
+        "default": "mdi:swap-horizontal"
+      },
+      "allow_flight": {
+        "default": "mdi:airplane",
+        "state": {
+          "off": "mdi:airplane-off",
+          "on": "mdi:airplane"
+        }
+      },
+      "autosave": {
+        "default": "mdi:content-save",
+        "state": {
+          "off": "mdi:content-save-off",
+          "on": "mdi:content-save"
+        }
+      },
+      "enforce_allowlist": {
+        "default": "mdi:account-lock",
+        "state": {
+          "off": "mdi:account-lock-open",
+          "on": "mdi:account-lock"
+        }
+      },
+      "force_game_mode": {
+        "default": "mdi:gamepad-variant"
+      },
+      "hide_online_players": {
+        "default": "mdi:eye-off",
+        "state": {
+          "off": "mdi:eye",
+          "on": "mdi:eye-off"
+        }
+      },
       "management_status": {
         "default": "mdi:lan",
         "state": {
@@ -14,14 +48,25 @@
           "off": "mdi:lan-disconnect",
           "on": "mdi:lan-connect"
         }
+      },
+      "status_replies": {
+        "default": "mdi:message-reply",
+        "state": {
+          "off": "mdi:message-off",
+          "on": "mdi:message-reply"
+        }
+      },
+      "use_allowlist": {
+        "default": "mdi:account-key",
+        "state": {
+          "off": "mdi:account-key-outline",
+          "on": "mdi:account-key"
+        }
       }
     },
     "sensor": {
       "allowlist": {
         "default": "mdi:account-check"
-      },
-      "autosave": {
-        "default": "mdi:content-save"
       },
       "bans": {
         "default": "mdi:account-cancel"
@@ -31,9 +76,6 @@
       },
       "edition": {
         "default": "mdi:minecraft"
-      },
-      "enforce_allowlist": {
-        "default": "mdi:account-lock"
       },
       "game_mode": {
         "default": "mdi:cog"
@@ -53,6 +95,9 @@
       "motd": {
         "default": "mdi:minecraft"
       },
+      "msmp_motd": {
+        "default": "mdi:minecraft"
+      },
       "operators": {
         "default": "mdi:account-star"
       },
@@ -70,9 +115,6 @@
       },
       "protocol_version": {
         "default": "mdi:numeric"
-      },
-      "use_allowlist": {
-        "default": "mdi:account-key"
       },
       "version": {
         "default": "mdi:numeric"

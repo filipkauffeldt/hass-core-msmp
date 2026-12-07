@@ -3,12 +3,16 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import override
+from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -26,7 +30,12 @@ from .const import (
     CONF_MANAGEMENT_TLS,
 )
 from .msmp.client import MsmpClient
-from .msmp.exceptions import MsmpAuthError, MsmpConnectionError, MsmpError
+from .msmp.exceptions import (
+    MsmpAuthError,
+    MsmpConnectionError,
+    MsmpError,
+    MsmpRequestError,
+)
 from .msmp.models import MsmpClientResponse
 
 
@@ -141,6 +150,29 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
                 await self.client.close()
         await self.client.connect()
         return await self.client.get_all()
+
+    async def async_call(
+        self, method: str, params: dict[str, Any] | list[Any] | None = None
+    ) -> Any:
+        """Call an MSMP method for an action and refresh on success.
+
+        Auth failures start a reauth flow, a lost socket is closed, and
+        remaining errors surface as HomeAssistantError for the user.
+        """
+        try:
+            result = await self.client.call(method, params)
+        except MsmpAuthError as error:
+            raise ConfigEntryAuthFailed from error
+        except MsmpConnectionError as error:
+            await self.client.close()
+            raise HomeAssistantError(
+                f"Management connection failed: {error}"
+            ) from error
+        except MsmpRequestError as error:
+            raise HomeAssistantError(f"Management request failed: {error}") from error
+
+        await self.async_request_refresh()
+        return result
 
     @override
     async def async_shutdown(self) -> None:

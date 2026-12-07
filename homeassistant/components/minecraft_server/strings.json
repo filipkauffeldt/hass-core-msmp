@@ -51,25 +51,40 @@
   },
   "entity": {
     "binary_sensor": {
-      "management_status": {
-        "name": "Management connection"
-      },
-      "status": {
-        "name": "Status"
-      }
-    },
-    "sensor": {
       "accept_transfers": {
         "name": "Accepts transfers"
       },
       "allow_flight": {
         "name": "Flight allowed"
       },
-      "allowlist": {
-        "name": "Allowlist"
-      },
       "autosave": {
         "name": "Autosave"
+      },
+      "enforce_allowlist": {
+        "name": "Enforce allowlist"
+      },
+      "force_game_mode": {
+        "name": "Force game mode"
+      },
+      "hide_online_players": {
+        "name": "Hide online players"
+      },
+      "management_status": {
+        "name": "Management connection"
+      },
+      "status": {
+        "name": "Status"
+      },
+      "status_replies": {
+        "name": "Status replies"
+      },
+      "use_allowlist": {
+        "name": "Use allowlist"
+      }
+    },
+    "sensor": {
+      "allowlist": {
+        "name": "Allowlist"
       },
       "bans": {
         "name": "Bans"
@@ -86,23 +101,14 @@
       "edition": {
         "name": "Edition"
       },
-      "enforce_allowlist": {
-        "name": "Enforce allowlist"
-      },
       "entity_broadcast_range": {
         "name": "Entity broadcast range"
-      },
-      "force_game_mode": {
-        "name": "Force game mode"
       },
       "game_mode": {
         "name": "Game mode"
       },
       "game_rules": {
         "name": "Game rules"
-      },
-      "hide_online_players": {
-        "name": "Hide online players"
       },
       "ip_bans": {
         "name": "IP bans"
@@ -121,6 +127,9 @@
       },
       "msmp_game_mode": {
         "name": "MSMP Game mode"
+      },
+      "msmp_motd": {
+        "name": "MSMP World message"
       },
       "msmp_protocol_version": {
         "name": "MSMP Protocol version"
@@ -150,7 +159,7 @@
         "name": "Protocol version"
       },
       "simulation_distance": {
-        "name": "Simulation distance (chunks)"
+        "name": "Simulation distance"
       },
       "spawn_protection_radius": {
         "name": "Spawn protection radius"
@@ -158,17 +167,11 @@
       "status_heartbeat_interval": {
         "name": "Status heartbeat interval"
       },
-      "status_replies": {
-        "name": "Status replies"
-      },
-      "use_allowlist": {
-        "name": "Use allowlist"
-      },
       "version": {
         "name": "Version"
       },
       "view_distance": {
-        "name": "Viewing distance (chunks)"
+        "name": "Viewing distance"
       }
     }
   }

@@ -6,11 +6,11 @@ This module must not import anything from Home Assistant.
 import asyncio
 from collections.abc import Awaitable, Callable
 import logging
-from typing import Any, Self, TypeVar
+from typing import Any, Self
 
 import aiohttp
 
-from .exceptions import MsmpError, MsmpRequestError
+from .exceptions import MsmpConnectionError, MsmpError, MsmpRequestError
 from .models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
@@ -25,6 +25,7 @@ from .models import (
     MsmpHideOnlinePlayers,
     MsmpIpBan,
     MsmpMaxPlayers,
+    MsmpMotd,
     MsmpOperator,
     MsmpOperatorUserPermissionLevel,
     MsmpPauseWhenEmptySeconds,
@@ -42,42 +43,16 @@ from .models import (
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
 
-_ResultT = TypeVar("_ResultT")
 _LOGGER = logging.getLogger(__name__)
 
 
-def _parse_result(
-    result: object, parser: Callable[[object], _ResultT], description: str
-) -> _ResultT:
-    """Parse a server response and report malformed results as request errors."""
+async def _none_on_error[T](getter: Callable[[], Awaitable[T]]) -> T | None:
+    """Return the getter's result, or None if it fails."""
     try:
-        return parser(result)
-    except (KeyError, TypeError, ValueError) as err:
-        raise MsmpRequestError(
-            f"Unexpected {description} response: {result!r}"
-        ) from err
-
-
-def _parse_list_result(
-    result: object, parser: Callable[[object], _ResultT], description: str
-) -> list[_ResultT]:
-    """Parse a server response array and report malformed results as request errors."""
-    if not isinstance(result, list):
-        raise MsmpRequestError(f"Unexpected {description} response: {result!r}")
-
-    try:
-        return [parser(entry) for entry in result]
-    except (KeyError, TypeError, ValueError) as err:
-        raise MsmpRequestError(
-            f"Unexpected {description} response: {result!r}"
-        ) from err
-
-
-def _unwrap_endpoint_result(result: _ResultT | MsmpError | None) -> _ResultT | None:
-    """Re-raise an MSMP error returned by an endpoint task."""
-    if isinstance(result, MsmpError):
-        raise result
-    return result
+        return await getter()
+    except MsmpError as err:
+        _LOGGER.debug("Optional MSMP call failed: %s", err)
+        return None
 
 
 class MsmpClient:
@@ -115,347 +90,274 @@ class MsmpClient:
         """
         return await self._connection.call(method, params)
 
-    async def get_server_status(self) -> MsmpServerStatus:
-        """Return the state of the server.
+    async def _get[T](self, method: str, parse: Callable[[Any], T]) -> T:
+        """Call a method and parse its result.
 
-        Raises MsmpRequestError if the server's answer is not a valid status.
+        Raises MsmpRequestError if the result does not have the expected shape.
         """
-        result = await self.call("minecraft:server/status")
+        result = await self.call(method)
+        try:
+            return parse(result)
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            raise MsmpRequestError(f"Unexpected {method} response: {result!r}") from err
 
-        return _parse_result(result, MsmpServerStatus.from_result, "server status")
+    async def get_server_status(self) -> MsmpServerStatus:
+        """Return the state of the server."""
+        return await self._get("minecraft:server/status", MsmpServerStatus.from_result)
 
     async def get_game_rules(self) -> MsmpGameRules:
         """Return the server's game rules."""
-        result = await self.call("minecraft:gamerules")
-
-        return _parse_result(result, MsmpGameRules.from_result, "game rules")
+        return await self._get("minecraft:gamerules", MsmpGameRules.from_result)
 
     async def get_allowlist(self) -> list[MsmpPlayer]:
         """Return the players on the allowlist."""
-        result = await self.call("minecraft:allowlist")
-
-        return _parse_list_result(result, MsmpPlayer.from_result, "allowlist")
+        return await self._get(
+            "minecraft:allowlist",
+            lambda result: [MsmpPlayer.from_result(entry) for entry in result],
+        )
 
     async def get_bans(self) -> list[MsmpUserBan]:
         """Return the banned players."""
-        result = await self.call("minecraft:bans")
-
-        return _parse_list_result(result, MsmpUserBan.from_result, "bans")
+        return await self._get(
+            "minecraft:bans",
+            lambda result: [MsmpUserBan.from_result(entry) for entry in result],
+        )
 
     async def get_ip_bans(self) -> list[MsmpIpBan]:
         """Return the banned IP addresses."""
-        result = await self.call("minecraft:ip_bans")
-
-        return _parse_list_result(result, MsmpIpBan.from_result, "IP bans")
+        return await self._get(
+            "minecraft:ip_bans",
+            lambda result: [MsmpIpBan.from_result(entry) for entry in result],
+        )
 
     async def get_players(self) -> list[MsmpPlayer]:
         """Return the connected players."""
-        result = await self.call("minecraft:players")
-
-        return _parse_list_result(result, MsmpPlayer.from_result, "players")
+        return await self._get(
+            "minecraft:players",
+            lambda result: [MsmpPlayer.from_result(entry) for entry in result],
+        )
 
     async def get_operators(self) -> list[MsmpOperator]:
         """Return the server's operators."""
-        result = await self.call("minecraft:operators")
-
-        return _parse_list_result(result, MsmpOperator.from_result, "operators")
+        return await self._get(
+            "minecraft:operators",
+            lambda result: [MsmpOperator.from_result(entry) for entry in result],
+        )
 
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
-        """Return the number of seconds a player can be inactive before being kicked."""
-        result = await self.call("minecraft:serversettings/player_idle_timeout")
-
-        return _parse_result(
-            result, MsmpPlayerIdleTimeout.from_result, "player idle timeout"
+        """Return the number of minutes a player can be idle before being kicked."""
+        return await self._get(
+            "minecraft:serversettings/player_idle_timeout",
+            MsmpPlayerIdleTimeout.from_result,
         )
 
     async def get_allow_flight(self) -> MsmpAllowFlight:
         """Return whether players are allowed to fly in survival."""
-        result = await self.call("minecraft:serversettings/allow_flight")
-
-        return _parse_result(result, MsmpAllowFlight.from_result, "allow flight")
+        return await self._get(
+            "minecraft:serversettings/allow_flight", MsmpAllowFlight.from_result
+        )
 
     async def get_spawn_protection_radius(self) -> MsmpSpawnProtectionRadius:
         """Return the spawn protection radius."""
-        result = await self.call("minecraft:serversettings/spawn_protection_radius")
-
-        return _parse_result(
-            result, MsmpSpawnProtectionRadius.from_result, "spawn protection radius"
+        return await self._get(
+            "minecraft:serversettings/spawn_protection_radius",
+            MsmpSpawnProtectionRadius.from_result,
         )
 
     async def get_force_game_mode(self) -> MsmpForceGameMode:
         """Return whether players are forced to use the server's default game mode."""
-        result = await self.call("minecraft:serversettings/force_game_mode")
-
-        return _parse_result(result, MsmpForceGameMode.from_result, "force game mode")
+        return await self._get(
+            "minecraft:serversettings/force_game_mode", MsmpForceGameMode.from_result
+        )
 
     async def get_game_mode(self) -> MsmpGameMode:
         """Return the game mode.
 
         Raises MsmpRequestError if the server's answer is not a valid game mode.
         """
-        result = await self.call("minecraft:serversettings/game_mode")
-
-        return _parse_result(result, MsmpGameMode.from_result, "server game mode")
+        return await self._get(
+            "minecraft:serversettings/game_mode", MsmpGameMode.from_result
+        )
 
     async def get_view_distance(self) -> MsmpViewDistance:
         """Return server's view distance in chunks."""
-        result = await self.call("minecraft:serversettings/view_distance")
-
-        return _parse_result(result, MsmpViewDistance.from_result, "view distance")
+        return await self._get(
+            "minecraft:serversettings/view_distance", MsmpViewDistance.from_result
+        )
 
     async def get_simulation_distance(self) -> MsmpSimulationDistance:
         """Return server's simulation distance in chunks."""
-        result = await self.call("minecraft:serversettings/simulation_distance")
-
-        return _parse_result(
-            result, MsmpSimulationDistance.from_result, "simulation distance"
+        return await self._get(
+            "minecraft:serversettings/simulation_distance",
+            MsmpSimulationDistance.from_result,
         )
 
     async def get_accept_transfers(self) -> MsmpAcceptTransfers:
         """Return whether player transfers from other servers are accepted."""
-        result = await self.call("minecraft:serversettings/accept_transfers")
-
-        return _parse_result(
-            result, MsmpAcceptTransfers.from_result, "accept transfers"
+        return await self._get(
+            "minecraft:serversettings/accept_transfers", MsmpAcceptTransfers.from_result
         )
 
     async def get_status_heartbeat_interval(self) -> MsmpStatusHeartbeatInterval:
         """Return the status heartbeat interval in seconds."""
-        result = await self.call("minecraft:serversettings/status_heartbeat_interval")
-
-        return _parse_result(
-            result, MsmpStatusHeartbeatInterval.from_result, "status heartbeat interval"
+        return await self._get(
+            "minecraft:serversettings/status_heartbeat_interval",
+            MsmpStatusHeartbeatInterval.from_result,
         )
 
     async def get_operator_user_permission_level(
         self,
     ) -> MsmpOperatorUserPermissionLevel:
         """Return the permission level assigned to server operators."""
-        result = await self.call(
-            "minecraft:serversettings/operator_user_permission_level"
-        )
-
-        return _parse_result(
-            result,
+        return await self._get(
+            "minecraft:serversettings/operator_user_permission_level",
             MsmpOperatorUserPermissionLevel.from_result,
-            "operator user permission level",
         )
 
     async def get_hide_online_players(self) -> MsmpHideOnlinePlayers:
         """Return whether online players are hidden in the server status."""
-        result = await self.call("minecraft:serversettings/hide_online_players")
-
-        return _parse_result(
-            result, MsmpHideOnlinePlayers.from_result, "hide online players"
+        return await self._get(
+            "minecraft:serversettings/hide_online_players",
+            MsmpHideOnlinePlayers.from_result,
         )
 
     async def get_status_replies(self) -> MsmpStatusReplies:
         """Return whether the server responds to status requests."""
-        result = await self.call("minecraft:serversettings/status_replies")
-
-        return _parse_result(result, MsmpStatusReplies.from_result, "status replies")
+        return await self._get(
+            "minecraft:serversettings/status_replies", MsmpStatusReplies.from_result
+        )
 
     async def get_entity_broadcast_range(self) -> MsmpEntityBroadcastRange:
         """Return the entity broadcast range percentage."""
-        result = await self.call("minecraft:serversettings/entity_broadcast_range")
-
-        return _parse_result(
-            result, MsmpEntityBroadcastRange.from_result, "entity broadcast range"
+        return await self._get(
+            "minecraft:serversettings/entity_broadcast_range",
+            MsmpEntityBroadcastRange.from_result,
         )
-
-    async def _get_endpoint(
-        self, getter: Callable[[], Awaitable[_ResultT]], description: str
-    ) -> _ResultT | MsmpError | None:
-        """Convert request errors to None and return other MSMP errors."""
-        try:
-            return await getter()
-        except MsmpRequestError as err:
-            _LOGGER.warning("MSMP endpoint %s failed: %s", description, err)
-            return None
-        except MsmpError as err:
-            return err
 
     async def get_autosave(self) -> MsmpAutosave:
         """Return whether automatic world saving is enabled."""
-        result = await self.call("minecraft:serversettings/autosave")
-
-        return _parse_result(result, MsmpAutosave.from_result, "autosave")
+        return await self._get(
+            "minecraft:serversettings/autosave", MsmpAutosave.from_result
+        )
 
     async def get_difficulty(self) -> MsmpDifficulty:
         """Return the difficulty level.
 
         Raises MsmpRequestError if the server's answer is not a valid difficulty.
         """
-        result = await self.call("minecraft:serversettings/difficulty")
-
-        return _parse_result(result, MsmpDifficulty.from_result, "server difficulty")
+        return await self._get(
+            "minecraft:serversettings/difficulty", MsmpDifficulty.from_result
+        )
 
     async def get_enforce_allowlist(self) -> MsmpEnforceAllowlist:
         """Return whether the allowlist is enforced."""
-        result = await self.call("minecraft:serversettings/enforce_allowlist")
-
-        return _parse_result(
-            result, MsmpEnforceAllowlist.from_result, "enforce allowlist"
+        return await self._get(
+            "minecraft:serversettings/enforce_allowlist",
+            MsmpEnforceAllowlist.from_result,
         )
 
     async def get_use_allowlist(self) -> MsmpUseAllowlist:
         """Return whether the allowlist is used."""
-        result = await self.call("minecraft:serversettings/use_allowlist")
-
-        return _parse_result(result, MsmpUseAllowlist.from_result, "use allowlist")
+        return await self._get(
+            "minecraft:serversettings/use_allowlist", MsmpUseAllowlist.from_result
+        )
 
     async def get_max_players(self) -> MsmpMaxPlayers:
         """Return the maximum number of players allowed on the server."""
-        result = await self.call("minecraft:serversettings/max_players")
-
-        return _parse_result(result, MsmpMaxPlayers.from_result, "max players")
+        return await self._get(
+            "minecraft:serversettings/max_players", MsmpMaxPlayers.from_result
+        )
 
     async def get_pause_when_empty_seconds(self) -> MsmpPauseWhenEmptySeconds:
         """Return the seconds before the game pauses when no players are online."""
-        result = await self.call("minecraft:serversettings/pause_when_empty_seconds")
-
-        return _parse_result(
-            result, MsmpPauseWhenEmptySeconds.from_result, "pause when empty seconds"
+        return await self._get(
+            "minecraft:serversettings/pause_when_empty_seconds",
+            MsmpPauseWhenEmptySeconds.from_result,
         )
 
-    async def get_all(self) -> MsmpClientResponse:
-        """Return all endpoints, leaving failed request-level results as None.
+    async def get_motd(self) -> MsmpMotd:
+        """Return the server's message of the day."""
+        return await self._get("minecraft:serversettings/motd", MsmpMotd.from_result)
 
-        Connection errors still propagate so the caller can reconnect.
+    async def get_all(self) -> MsmpClientResponse:
+        """Return all available endpoints, calling them concurrently.
+
+        Raises if the server status fails or the connection is lost. Any other
+        endpoint that fails is None in the response.
         """
-        async with asyncio.TaskGroup() as task_group:
-            server_status = task_group.create_task(
-                self._get_endpoint(self.get_server_status, "server status")
-            )
-            game_rules = task_group.create_task(
-                self._get_endpoint(self.get_game_rules, "game rules")
-            )
-            player_idle_timeout = task_group.create_task(
-                self._get_endpoint(self.get_player_idle_timeout, "player idle timeout")
-            )
-            allow_flight = task_group.create_task(
-                self._get_endpoint(self.get_allow_flight, "allow flight")
-            )
-            spawn_protection_radius = task_group.create_task(
-                self._get_endpoint(
-                    self.get_spawn_protection_radius, "spawn protection radius"
+        try:
+            async with asyncio.TaskGroup() as tg:
+
+                def optional[T](
+                    getter: Callable[[], Awaitable[T]],
+                ) -> asyncio.Task[T | None]:
+                    return tg.create_task(_none_on_error(getter))
+
+                status = tg.create_task(self.get_server_status())
+                game_rules = optional(self.get_game_rules)
+                allowlist = optional(self.get_allowlist)
+                bans = optional(self.get_bans)
+                ip_bans = optional(self.get_ip_bans)
+                players = optional(self.get_players)
+                operators = optional(self.get_operators)
+                player_idle_timeout = optional(self.get_player_idle_timeout)
+                allow_flight = optional(self.get_allow_flight)
+                spawn_protection_radius = optional(self.get_spawn_protection_radius)
+                force_game_mode = optional(self.get_force_game_mode)
+                game_mode = optional(self.get_game_mode)
+                view_distance = optional(self.get_view_distance)
+                simulation_distance = optional(self.get_simulation_distance)
+                accept_transfers = optional(self.get_accept_transfers)
+                status_heartbeat_interval = optional(self.get_status_heartbeat_interval)
+                operator_user_permission_level = optional(
+                    self.get_operator_user_permission_level
                 )
-            )
-            force_game_mode = task_group.create_task(
-                self._get_endpoint(self.get_force_game_mode, "force game mode")
-            )
-            game_mode = task_group.create_task(
-                self._get_endpoint(self.get_game_mode, "game mode")
-            )
-            view_distance = task_group.create_task(
-                self._get_endpoint(self.get_view_distance, "view distance")
-            )
-            simulation_distance = task_group.create_task(
-                self._get_endpoint(self.get_simulation_distance, "simulation distance")
-            )
-            accept_transfers = task_group.create_task(
-                self._get_endpoint(self.get_accept_transfers, "accept transfers")
-            )
-            status_heartbeat_interval = task_group.create_task(
-                self._get_endpoint(
-                    self.get_status_heartbeat_interval, "status heartbeat interval"
-                )
-            )
-            operator_user_permission_level = task_group.create_task(
-                self._get_endpoint(
-                    self.get_operator_user_permission_level,
-                    "operator user permission level",
-                )
-            )
-            hide_online_players = task_group.create_task(
-                self._get_endpoint(self.get_hide_online_players, "hide online players")
-            )
-            status_replies = task_group.create_task(
-                self._get_endpoint(self.get_status_replies, "status replies")
-            )
-            entity_broadcast_range = task_group.create_task(
-                self._get_endpoint(
-                    self.get_entity_broadcast_range, "entity broadcast range"
-                )
-            )
-            allowlist = task_group.create_task(
-                self._get_endpoint(self.get_allowlist, "allowlist")
-            )
-            bans = task_group.create_task(self._get_endpoint(self.get_bans, "bans"))
-            ip_bans = task_group.create_task(
-                self._get_endpoint(self.get_ip_bans, "IP bans")
-            )
-            players = task_group.create_task(
-                self._get_endpoint(self.get_players, "players")
-            )
-            operators = task_group.create_task(
-                self._get_endpoint(self.get_operators, "operators")
-            )
-            autosave = task_group.create_task(
-                self._get_endpoint(self.get_autosave, "autosave")
-            )
-            difficulty = task_group.create_task(
-                self._get_endpoint(self.get_difficulty, "difficulty")
-            )
-            enforce_allowlist = task_group.create_task(
-                self._get_endpoint(self.get_enforce_allowlist, "enforce allowlist")
-            )
-            use_allowlist = task_group.create_task(
-                self._get_endpoint(self.get_use_allowlist, "use allowlist")
-            )
-            max_players = task_group.create_task(
-                self._get_endpoint(self.get_max_players, "max players")
-            )
-            pause_when_empty_seconds = task_group.create_task(
-                self._get_endpoint(
-                    self.get_pause_when_empty_seconds, "pause when empty seconds"
-                )
-            )
+                hide_online_players = optional(self.get_hide_online_players)
+                status_replies = optional(self.get_status_replies)
+                entity_broadcast_range = optional(self.get_entity_broadcast_range)
+                autosave = optional(self.get_autosave)
+                difficulty = optional(self.get_difficulty)
+                enforce_allowlist = optional(self.get_enforce_allowlist)
+                use_allowlist = optional(self.get_use_allowlist)
+                max_players = optional(self.get_max_players)
+                pause_when_empty_seconds = optional(self.get_pause_when_empty_seconds)
+                motd = optional(self.get_motd)
+        except* MsmpError as group:
+            # Only the status task can raise an MsmpError
+            raise group.exceptions[0] from None
+
+        if not self.connected:
+            raise MsmpConnectionError("Connection lost during the poll")
 
         return MsmpClientResponse(
-            server_status=_unwrap_endpoint_result(server_status.result()),
-            game_rules=_unwrap_endpoint_result(game_rules.result()),
-            allowlist=_unwrap_endpoint_result(allowlist.result()),
-            bans=_unwrap_endpoint_result(bans.result()),
-            ip_bans=_unwrap_endpoint_result(ip_bans.result()),
-            players=_unwrap_endpoint_result(players.result()),
-            operators=_unwrap_endpoint_result(operators.result()),
+            server_status=status.result(),
+            game_rules=game_rules.result(),
+            allowlist=allowlist.result(),
+            bans=bans.result(),
+            ip_bans=ip_bans.result(),
+            players=players.result(),
+            operators=operators.result(),
             server_settings=MsmpServerSettings(
-                player_idle_timeout=_unwrap_endpoint_result(
-                    player_idle_timeout.result()
-                ),
-                allow_flight=_unwrap_endpoint_result(allow_flight.result()),
-                spawn_protection_radius=_unwrap_endpoint_result(
-                    spawn_protection_radius.result()
-                ),
-                force_game_mode=_unwrap_endpoint_result(force_game_mode.result()),
-                game_mode=_unwrap_endpoint_result(game_mode.result()),
-                view_distance=_unwrap_endpoint_result(view_distance.result()),
-                simulation_distance=_unwrap_endpoint_result(
-                    simulation_distance.result()
-                ),
-                accept_transfers=_unwrap_endpoint_result(accept_transfers.result()),
-                status_heartbeat_interval=_unwrap_endpoint_result(
-                    status_heartbeat_interval.result()
-                ),
-                operator_user_permission_level=_unwrap_endpoint_result(
-                    operator_user_permission_level.result()
-                ),
-                hide_online_players=_unwrap_endpoint_result(
-                    hide_online_players.result()
-                ),
-                status_replies=_unwrap_endpoint_result(status_replies.result()),
-                entity_broadcast_range=_unwrap_endpoint_result(
-                    entity_broadcast_range.result()
-                ),
-                autosave=_unwrap_endpoint_result(autosave.result()),
-                difficulty=_unwrap_endpoint_result(difficulty.result()),
-                enforce_allowlist=_unwrap_endpoint_result(enforce_allowlist.result()),
-                use_allowlist=_unwrap_endpoint_result(use_allowlist.result()),
-                max_players=_unwrap_endpoint_result(max_players.result()),
-                pause_when_empty_seconds=_unwrap_endpoint_result(
-                    pause_when_empty_seconds.result()
-                ),
+                player_idle_timeout=player_idle_timeout.result(),
+                allow_flight=allow_flight.result(),
+                spawn_protection_radius=spawn_protection_radius.result(),
+                force_game_mode=force_game_mode.result(),
+                game_mode=game_mode.result(),
+                view_distance=view_distance.result(),
+                simulation_distance=simulation_distance.result(),
+                accept_transfers=accept_transfers.result(),
+                status_heartbeat_interval=status_heartbeat_interval.result(),
+                operator_user_permission_level=operator_user_permission_level.result(),
+                hide_online_players=hide_online_players.result(),
+                status_replies=status_replies.result(),
+                entity_broadcast_range=entity_broadcast_range.result(),
+                autosave=autosave.result(),
+                difficulty=difficulty.result(),
+                enforce_allowlist=enforce_allowlist.result(),
+                use_allowlist=use_allowlist.result(),
+                max_players=max_players.result(),
+                pause_when_empty_seconds=pause_when_empty_seconds.result(),
+                motd=motd.result(),
             ),
         )
 
