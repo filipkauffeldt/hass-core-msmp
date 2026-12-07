@@ -232,6 +232,38 @@ async def test_list_action(
 
 @pytest.mark.usefixtures("mock_java_server")
 @pytest.mark.parametrize(
+    ("kicked", "expected_state"),
+    [
+        pytest.param(MsmpPlayer(id=TEST_MSMP_PLAYER.id, name=None), "0", id="id_only"),
+        pytest.param(
+            MsmpPlayer(id=None, name=TEST_MSMP_PLAYER.name), "0", id="name_only"
+        ),
+        pytest.param(NEW_PLAYER, "1", id="other_player"),
+    ],
+)
+async def test_kick_player_matches_partial_player(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    kicked: MsmpPlayer,
+    expected_state: str,
+) -> None:
+    """Test a kicked player is removed when the server returns only an id or name."""
+    await setup_integration(hass, msmp_mock_config_entry)
+    mock_msmp_client.return_value.kick_players.return_value = [kicked]
+
+    await hass.services.async_call(
+        DOMAIN,
+        "kick_player",
+        {ATTR_CONFIG_ENTRY_ID: TEST_CONFIG_ENTRY_ID, "players": ["jeb_"]},
+        blocking=True,
+    )
+
+    assert hass.states.get(PLAYERS_ENTITY).state == expected_state
+
+
+@pytest.mark.usefixtures("mock_java_server")
+@pytest.mark.parametrize(
     ("data", "expected_kwargs"),
     [
         pytest.param(

@@ -26,7 +26,7 @@ from .coordinator import (
     MinecraftServerManagementCoordinator,
 )
 from .msmp.client import MsmpClient
-from .msmp.models import MsmpClientResponse, MsmpGameRule, MsmpGameRules
+from .msmp.models import MsmpClientResponse, MsmpGameRule, MsmpGameRules, MsmpPlayer
 
 ATTR_BYPASSES_PLAYER_LIMIT = "bypasses_player_limit"
 ATTR_EXPIRES = "expires"
@@ -173,16 +173,28 @@ def _list_action[T](
     return handle
 
 
+def _same_player(a: MsmpPlayer, b: MsmpPlayer) -> bool:
+    """Return whether two players match on id, or on name if an id is missing."""
+    if a.id is not None and b.id is not None:
+        return a.id == b.id
+    return a.name is not None and a.name == b.name
+
+
 async def _async_kick_player(call: ServiceCall) -> ServiceResponse:
     """Kick players and return the players that were kicked."""
 
     def remove_kicked(
-        data: MsmpClientResponse, kicked: list[Any]
+        data: MsmpClientResponse, kicked: list[MsmpPlayer]
     ) -> MsmpClientResponse:
         if data.players is None:
             return data
         return replace(
-            data, players=[player for player in data.players if player not in kicked]
+            data,
+            players=[
+                player
+                for player in data.players
+                if not any(_same_player(player, other) for other in kicked)
+            ],
         )
 
     kicked = await _get_management(call).async_execute(
