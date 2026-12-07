@@ -888,6 +888,29 @@ async def test_get_all_optional_endpoint_fails(
     assert response.server_settings.max_players == MsmpMaxPlayers(7)
 
 
+async def test_get_all_optional_endpoint_times_out(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test a timing-out optional endpoint is None while the others are filled."""
+    client, fake_ws = fake_ws_client
+    client._connection._request_timeout = 0.05
+
+    call = asyncio.create_task(client.get_all())
+
+    for _ in range(len(ALL_RESULTS)):
+        request = await asyncio.wait_for(fake_ws.outgoing.get(), timeout=1)
+        if request["method"] != "minecraft:bans":
+            await fake_ws.send_from_server(
+                request["id"], ALL_RESULTS[request["method"]]
+            )
+    response = await asyncio.wait_for(call, timeout=1)
+
+    assert response.bans is None
+    assert response.allowlist == []
+    assert response.server_settings.motd == MsmpMotd(message="A Minecraft Server")
+    assert response.server_settings.max_players == MsmpMaxPlayers(7)
+
+
 async def test_get_all_raises_when_status_fails(
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
