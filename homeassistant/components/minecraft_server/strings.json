@@ -174,5 +174,16 @@
         "name": "Viewing distance"
       }
     }
+  },
+  "exceptions": {
+    "management_auth_failed": {
+      "message": "The management server rejected the secret. Reauthenticate the integration to fix this."
+    },
+    "management_connection_failed": {
+      "message": "Failed to reach the management server: {error}"
+    },
+    "management_request_failed": {
+      "message": "The management server rejected the request: {error}"
+    }
   }
 }
