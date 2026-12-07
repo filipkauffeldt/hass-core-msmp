@@ -8,7 +8,7 @@ from typing import override
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -125,7 +125,7 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
             await self._async_connect_if_disconnected()
             return await self.client.get_all()
         except MsmpAuthError as error:
-            raise UpdateFailed(f"Management secret was rejected: {error}") from error
+            raise ConfigEntryAuthFailed from error
         except MsmpConnectionError as error:
             # A timed-out socket can still look open, so force a new one next poll
             await self.client.close()

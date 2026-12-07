@@ -24,7 +24,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpRequestError,
 )
 from homeassistant.components.minecraft_server.msmp.models import MsmpClientResponse
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import (
     CONF_TYPE,
     STATE_OFF,
@@ -253,9 +253,7 @@ async def test_no_msmp_configured(
 @pytest.mark.parametrize(
     ("error", "expected_log"),
     [
-        pytest.param(
-            MsmpAuthError, "Management secret was rejected", id="secret_rejected"
-        ),
+        pytest.param(MsmpAuthError, "Authentication failed", id="secret_rejected"),
         pytest.param(
             MsmpConnectionError, "Management connection failed", id="unreachable"
         ),
@@ -391,7 +389,6 @@ async def test_msmp_secret_rejected_after_setup(
     msmp_mock_config_entry: MockConfigEntry,
     mock_msmp_client: MagicMock,
     freezer: FrozenDateTimeFactory,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A secret rejected on reconnect makes only the MSMP entities unavailable."""
     await _async_set_up(hass, msmp_mock_config_entry)
@@ -405,7 +402,7 @@ async def test_msmp_secret_rejected_after_setup(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
-    assert "Management secret was rejected" in caplog.text
+    assert any(msmp_mock_config_entry.async_get_active_flows(hass, {SOURCE_REAUTH}))
 
 
 @pytest.mark.usefixtures("mock_java_server")

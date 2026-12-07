@@ -18,7 +18,7 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpConnectionError,
     MsmpRequestError,
 )
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_USER
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult, FlowResultType
@@ -553,3 +553,51 @@ async def test_management_error_keeps_secret(
     assert secret_key.description == {
         "suggested_value": MANAGEMENT_INPUT[CONF_MANAGEMENT_SECRET]
     }
+
+
+async def test_reauth(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+) -> None:
+    """Test reauthenticiation flow success."""
+    msmp_mock_config_entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_REAUTH,
+            "entry_id": msmp_mock_config_entry.entry_id,
+        },
+    )
+
+    original_data = dict(msmp_mock_config_entry.data)
+    mock_msmp_client.connect.side_effect = [MsmpAuthError, None]
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reauth_confirm"
+
+    # Assert that data unrelated to secret remains unchanged
+    with patch.object(hass.config_entries, "async_schedule_reload") as mock_reload:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_MANAGEMENT_SECRET: "rejected-secret"}
+        )
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "reauth_confirm"
+        assert result["errors"] == {"base": "invalid_auth"}
+        assert msmp_mock_config_entry.data == original_data
+        mock_reload.assert_not_called()
+        mock_msmp_client.close.assert_awaited_once()
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_MANAGEMENT_SECRET: "valid-secret"}
+        )
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "reauth_successful"
+        assert msmp_mock_config_entry.data == {
+            **original_data,
+            CONF_MANAGEMENT_SECRET: "valid-secret",
+        }
+        mock_reload.assert_called_once_with(msmp_mock_config_entry.entry_id)
+
+    mock_msmp_client.get_server_status.assert_awaited_once()
+    assert mock_msmp_client.close.await_count == 2

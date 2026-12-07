@@ -1,7 +1,8 @@
 {
   "config": {
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_service%]"
+      "already_configured": "[%key:common::config_flow::abort::already_configured_service%]",
+      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
     },
     "error": {
       "cannot_connect": "Failed to connect to server. Please check the address and try again. If a port was provided, it must be within a valid range. If you are running a Minecraft Java Edition server, ensure that it is at least version {minimum_minecraft_version}.",
@@ -25,6 +26,16 @@
         },
         "description": "Optionally connect to the management server to control your Minecraft Server from Home Assistant.",
         "title": "Management connection"
+      },
+      "reauth_confirm": {
+        "data": {
+          "management_secret": "Management secret"
+        },
+        "data_description": {
+          "management_secret": "The new secret for the management server."
+        },
+        "description": "The MSMP server rejected the secret, please reenter a valid secret.",
+        "title": "Reauthenticate Minecraft Server"
       },
       "user": {
         "data": {
