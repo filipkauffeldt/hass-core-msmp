@@ -27,6 +27,7 @@ from homeassistant.components.minecraft_server.msmp.models import MsmpClientResp
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
@@ -442,6 +443,85 @@ async def test_msmp_update_failure(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
+
+
+@pytest.mark.usefixtures("mock_java_server")
+async def test_msmp_async_call_refreshes_after_success(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+) -> None:
+    """A successful call returns the reply and refreshes the coordinator."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    management = msmp_mock_config_entry.runtime_data.management
+    assert management is not None
+    client = mock_msmp_client.return_value
+    client.call.return_value = {"updated": True}
+    polls_before = client.get_all.await_count
+
+    result = await management.async_call(
+        "minecraft:serversettings/motd", {"message": "A Minecraft Server"}
+    )
+    await hass.async_block_till_done()
+
+    client.call.assert_awaited_once_with(
+        "minecraft:serversettings/motd", {"message": "A Minecraft Server"}
+    )
+    assert result == {"updated": True}
+    assert client.get_all.await_count == polls_before + 1
+
+
+@pytest.mark.usefixtures("mock_java_server")
+@pytest.mark.parametrize(
+    ("error", "expected_error", "match", "close_calls"),
+    [
+        pytest.param(
+            MsmpAuthError("secret rejected"),
+            ConfigEntryAuthFailed,
+            None,
+            0,
+            id="secret_rejected",
+        ),
+        pytest.param(
+            MsmpConnectionError("Request timed out"),
+            HomeAssistantError,
+            "Management connection failed",
+            1,
+            id="connection_lost",
+        ),
+        pytest.param(
+            MsmpRequestError("Unknown method"),
+            HomeAssistantError,
+            "Management request failed",
+            0,
+            id="request_error",
+        ),
+    ],
+)
+async def test_msmp_async_call_maps_client_errors(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    error: Exception,
+    expected_error: type[Exception],
+    match: str | None,
+    close_calls: int,
+) -> None:
+    """Client errors surface as the exception the action caller should see."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    management = msmp_mock_config_entry.runtime_data.management
+    assert management is not None
+    client = mock_msmp_client.return_value
+    client.call.side_effect = error
+    polls_before = client.get_all.await_count
+
+    with pytest.raises(expected_error, match=match):
+        await management.async_call("minecraft:test_method")
+
+    client.call.assert_awaited_once_with("minecraft:test_method", None)
+    assert client.close.await_count == close_calls
+    await hass.async_block_till_done()
+    assert client.get_all.await_count == polls_before
 
 
 @pytest.mark.usefixtures("mock_java_server")
