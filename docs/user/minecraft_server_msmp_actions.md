@@ -40,7 +40,7 @@ All settings entities are in the **Configuration** category of the device page.
 
 ## Actions
 
-The actions below change who can join and control the server, so **only administrators** can run them. Every action has a **Server** field (`config_entry_id`) that selects the Minecraft Server entry. Players are given by name.
+The actions below manage the server and its players, so only **Home Assistant administrators** can run them. Every action has a **Server** field (`config_entry_id`) that selects the Minecraft Server entry. Players are given by name.
 
 | Action | Fields | Response |
 |---|---|---|
