@@ -5,6 +5,7 @@ it, next to the usual JavaServer patches. The tests assert on Home Assistant
 entity and config entry states, not on calls to the mock.
 """
 
+from dataclasses import replace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -22,11 +23,23 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpConnectionError,
     MsmpRequestError,
 )
+from homeassistant.components.minecraft_server.msmp.models import MsmpClientResponse
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import (
+    CONF_TYPE,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 
-from .const import TEST_BEDROCK_STATUS_RESPONSE, TEST_HOST, TEST_PORT
+from .const import (
+    TEST_BEDROCK_STATUS_RESPONSE,
+    TEST_HOST,
+    TEST_MSMP_RESPONSE,
+    TEST_PORT,
+)
 
 from tests.common import MockConfigEntry, async_fire_time_changed
 
@@ -180,6 +193,41 @@ async def test_msmp_endpoint_sensors(
     assert entity_state.state == state
     for name, value in attributes.items():
         assert entity_state.attributes[name] == value
+
+
+@pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
+async def test_partial_response_keeps_other_sensors(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Endpoints the server does not answer only make their own sensors unknown."""
+    await _async_set_up(hass, msmp_mock_config_entry)
+    assert hass.states.get(DIFFICULTY_ENTITY).state == "normal"
+
+    server_settings = TEST_MSMP_RESPONSE.server_settings
+    assert server_settings is not None
+    partial_response = replace(
+        TEST_MSMP_RESPONSE,
+        server_settings=replace(server_settings, difficulty=None, max_players=None),
+        allowlist=None,
+    )
+
+    async def get_all() -> MsmpClientResponse:
+        return partial_response
+
+    mock_msmp_client.return_value.get_all.side_effect = get_all
+    await _async_poll(hass, freezer)
+
+    assert hass.states.get(DIFFICULTY_ENTITY).state == STATE_UNKNOWN
+    assert hass.states.get(MAX_PLAYERS_ENTITY).state == STATE_UNKNOWN
+    assert hass.states.get(ALLOWLIST_ENTITY).state == STATE_UNKNOWN
+    allowlist_state = hass.states.get(ALLOWLIST_ENTITY)
+    assert allowlist_state is not None
+    assert "allowlist" not in allowlist_state.attributes
+    assert hass.states.get(USE_ALLOWLIST_ENTITY).state == "True"
+    assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_ON
 
 
 @pytest.mark.usefixtures("mock_java_server")

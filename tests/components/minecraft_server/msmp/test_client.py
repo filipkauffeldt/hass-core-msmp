@@ -76,6 +76,40 @@ OPERATOR_RESULT = {
     "permissionLevel": 4,
     "bypassesPlayerLimit": True,
 }
+GET_ALL_ENDPOINTS = {
+    "get_server_status": ("server_status",),
+    "get_game_rules": ("game_rules",),
+    "get_allowlist": ("allowlist",),
+    "get_bans": ("bans",),
+    "get_ip_bans": ("ip_bans",),
+    "get_players": ("players",),
+    "get_operators": ("operators",),
+    "get_player_idle_timeout": ("server_settings", "player_idle_timeout"),
+    "get_allow_flight": ("server_settings", "allow_flight"),
+    "get_spawn_protection_radius": ("server_settings", "spawn_protection_radius"),
+    "get_force_game_mode": ("server_settings", "force_game_mode"),
+    "get_game_mode": ("server_settings", "game_mode"),
+    "get_view_distance": ("server_settings", "view_distance"),
+    "get_simulation_distance": ("server_settings", "simulation_distance"),
+    "get_accept_transfers": ("server_settings", "accept_transfers"),
+    "get_status_heartbeat_interval": ("server_settings", "status_heartbeat_interval"),
+    "get_operator_user_permission_level": (
+        "server_settings",
+        "operator_user_permission_level",
+    ),
+    "get_hide_online_players": ("server_settings", "hide_online_players"),
+    "get_status_replies": ("server_settings", "status_replies"),
+    "get_entity_broadcast_range": ("server_settings", "entity_broadcast_range"),
+    "get_autosave": ("server_settings", "autosave"),
+    "get_difficulty": ("server_settings", "difficulty"),
+    "get_enforce_allowlist": ("server_settings", "enforce_allowlist"),
+    "get_use_allowlist": ("server_settings", "use_allowlist"),
+    "get_max_players": ("server_settings", "max_players"),
+    "get_pause_when_empty_seconds": (
+        "server_settings",
+        "pause_when_empty_seconds",
+    ),
+}
 
 
 def create_mock_ws() -> MagicMock:
@@ -726,6 +760,29 @@ async def test_get_list_endpoint(
     assert await asyncio.wait_for(call, timeout=1) == expected
 
 
+@pytest.mark.parametrize(
+    ("getter_name", "malformed_result"),
+    [
+        pytest.param("get_player_idle_timeout", True, id="integer-response"),
+        pytest.param("get_allow_flight", 1, id="boolean-response"),
+    ],
+)
+async def test_getter_invalid_result_raises_request_error(
+    getter_name: str,
+    malformed_result: object,
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test malformed scalar responses are reported as MSMP request errors."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(getattr(client, getter_name)())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], malformed_result)
+
+    with pytest.raises(MsmpRequestError, match="Unexpected .* response"):
+        await asyncio.wait_for(call, timeout=1)
+
+
 async def test_get_all_returns_every_endpoint(
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
@@ -771,9 +828,61 @@ async def test_get_all_returns_every_endpoint(
     response = await asyncio.wait_for(call, timeout=1)
 
     assert requested == set(results)
+    assert response.server_status is not None
     assert response.server_status.version_name == "1.21.9"
     assert response.allowlist == []
-    assert response.server_settings.player_idle_timeout.player_idle_timeout == 5
-    assert response.server_settings.game_mode.game_mode is MsmpGameModeName.CREATIVE
-    assert response.server_settings.difficulty.difficulty is MsmpDifficultyName.HARD
-    assert response.server_settings.max_players.max_players == 7
+
+    server_settings = response.server_settings
+    assert server_settings is not None
+    assert server_settings.player_idle_timeout is not None
+    assert server_settings.player_idle_timeout.player_idle_timeout == 5
+    assert server_settings.game_mode is not None
+    assert server_settings.game_mode.game_mode is MsmpGameModeName.CREATIVE
+    assert server_settings.difficulty is not None
+    assert server_settings.difficulty.difficulty is MsmpDifficultyName.HARD
+    assert server_settings.max_players is not None
+    assert server_settings.max_players.max_players == 7
+
+
+@pytest.mark.parametrize(("getter_name", "response_path"), GET_ALL_ENDPOINTS.items())
+async def test_get_all_returns_none_for_request_error(
+    client: MsmpClient,
+    monkeypatch: pytest.MonkeyPatch,
+    getter_name: str,
+    response_path: tuple[str, ...],
+) -> None:
+    """Test a request error only omits that endpoint from the batch."""
+    endpoint_result = object()
+    for endpoint in GET_ALL_ENDPOINTS:
+        monkeypatch.setattr(client, endpoint, AsyncMock(return_value=endpoint_result))
+    monkeypatch.setattr(
+        client, getter_name, AsyncMock(side_effect=MsmpRequestError("unsupported"))
+    )
+
+    expected_results = dict.fromkeys(GET_ALL_ENDPOINTS.values(), endpoint_result)
+    expected_results[response_path] = None
+
+    result = await client.get_all()
+
+    for path, expected in expected_results.items():
+        actual = result
+        for attribute in path:
+            actual = getattr(actual, attribute)
+        assert actual is expected
+
+
+async def test_get_all_propagates_connection_errors(
+    client: MsmpClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test connection errors still reach the coordinator for reconnect handling."""
+    endpoint_result = object()
+    for endpoint in GET_ALL_ENDPOINTS:
+        monkeypatch.setattr(client, endpoint, AsyncMock(return_value=endpoint_result))
+    monkeypatch.setattr(
+        client,
+        "get_server_status",
+        AsyncMock(side_effect=MsmpConnectionError("connection closed")),
+    )
+
+    with pytest.raises(MsmpConnectionError, match="connection closed"):
+        await client.get_all()
