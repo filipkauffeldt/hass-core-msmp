@@ -187,6 +187,9 @@ class WsConnection:
             _LOGGER.error("WS listener stopped: %s", err)
         finally:
             self._fail_pending_requests("connection closed")
+            # A CLOSING frame leaves `closed` False, so close it to stop it being reused
+            if not ws.closed:
+                await ws.close()
 
     def _handle_text_message(self, message: aiohttp.WSMessage) -> None:
         """Hand a reply to the call waiting for it."""

@@ -176,6 +176,7 @@ async def test_setup_and_unload_entry_with_msmp(
 ) -> None:
     """Test successful entry setup and unload with an MSMP client."""
     msmp_mock = MagicMock(spec=MsmpClient)
+    msmp_mock.connected = False
     msmp_mock.connect = AsyncMock(return_value=None)
     msmp_mock.close = AsyncMock(return_value=True)
     msmp_mock.connected = False

@@ -38,6 +38,12 @@ def _as_optional_bool(value: Any) -> bool | None:
     return None if value is None else _as_bool(value)
 
 
+def _as_list(value: Any) -> list[Any]:
+    if type(value) is not list:
+        raise TypeError(f"Expected a list, got {value!r}")
+    return value
+
+
 @dataclass
 class MsmpClientResponse:
     """Contains all responses the MSMP client can produce."""
@@ -107,7 +113,7 @@ class MsmpGameRules:
     @classmethod
     def from_result(cls, result: list[dict[str, Any]]) -> Self:
         """Build game rules from the endpoint result."""
-        return cls(rules=[MsmpGameRule.from_result(rule) for rule in result])
+        return cls(rules=[MsmpGameRule.from_result(rule) for rule in _as_list(result)])
 
 
 @dataclass
@@ -200,9 +206,10 @@ class MsmpServerStatus:
             started=_as_bool(result["started"]),
             version_name=_as_str(result["version"]["name"]),
             protocol_version=_as_int(result["version"]["protocol"]),
-            players=[MsmpPlayer.from_result(player) for player in result["players"]]
-            if "players" in result
-            else [],
+            players=[
+                MsmpPlayer.from_result(player)
+                for player in _as_list(result.get("players", []))
+            ],
         )
 
 
@@ -225,9 +232,10 @@ class MsmpGameMode:
     def from_result(cls, result: str) -> Self:
         """Build the game mode from the method's result.
 
-        Raises ValueError if the result is not one of the protocol's game modes.
+        Raises TypeError if the result is not a string, and ValueError if it
+        is not one of the protocol's game modes.
         """
-        return cls(game_mode=MsmpGameModeName(result))
+        return cls(game_mode=MsmpGameModeName(_as_str(result)))
 
 
 @dataclass
