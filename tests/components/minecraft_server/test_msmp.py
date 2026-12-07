@@ -39,22 +39,22 @@ from .const import (
 from tests.common import MockConfigEntry, async_fire_time_changed
 
 ALLOWLIST_ENTITY = "sensor.mc_dummyserver_com_25566_allowlist"
-AUTOSAVE_ENTITY = "binary_sensor.mc_dummyserver_com_25566_autosave"
+AUTOSAVE_ENTITY = "switch.mc_dummyserver_com_25566_autosave"
 BANS_ENTITY = "sensor.mc_dummyserver_com_25566_bans"
-DIFFICULTY_ENTITY = "sensor.mc_dummyserver_com_25566_difficulty"
-ENFORCE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_enforce_allowlist"
-GAME_MODE_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_game_mode"
+DIFFICULTY_ENTITY = "select.mc_dummyserver_com_25566_difficulty"
+ENFORCE_ALLOWLIST_ENTITY = "switch.mc_dummyserver_com_25566_enforce_allowlist"
+GAME_MODE_ENTITY = "select.mc_dummyserver_com_25566_game_mode"
 IP_BANS_ENTITY = "sensor.mc_dummyserver_com_25566_ip_bans"
 LATENCY_ENTITY = "sensor.mc_dummyserver_com_25566_latency"
 MANAGEMENT_CONNECTION_ENTITY = (
     "binary_sensor.mc_dummyserver_com_25566_management_connection"
 )
-MAX_PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_maximum_players"
-MOTD_ENTITY = "sensor.mc_dummyserver_com_25566_msmp_world_message"
+MAX_PLAYERS_ENTITY = "number.mc_dummyserver_com_25566_maximum_players"
+MOTD_ENTITY = "text.mc_dummyserver_com_25566_message_of_the_day"
 OPERATORS_ENTITY = "sensor.mc_dummyserver_com_25566_operators"
-PAUSE_WHEN_EMPTY_ENTITY = "sensor.mc_dummyserver_com_25566_pause_when_empty"
+PAUSE_WHEN_EMPTY_ENTITY = "number.mc_dummyserver_com_25566_pause_when_empty"
 PLAYERS_ENTITY = "sensor.mc_dummyserver_com_25566_connected_players"
-USE_ALLOWLIST_ENTITY = "binary_sensor.mc_dummyserver_com_25566_use_allowlist"
+USE_ALLOWLIST_ENTITY = "switch.mc_dummyserver_com_25566_use_allowlist"
 
 
 async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
@@ -177,14 +177,14 @@ async def test_msmp_entities(
         pytest.param(MOTD_ENTITY, "A Minecraft Server", {}, id="motd"),
     ],
 )
-async def test_msmp_endpoint_sensors(
+async def test_msmp_endpoint_entities(
     hass: HomeAssistant,
     msmp_mock_config_entry: MockConfigEntry,
     entity_id: str,
     state: str,
     attributes: dict[str, Any],
 ) -> None:
-    """Test each GET endpoint is exposed as a sensor with its attributes."""
+    """Test each GET endpoint is exposed as an entity with its attributes."""
     await _async_set_up(hass, msmp_mock_config_entry)
 
     entity_state = hass.states.get(entity_id)

@@ -51,6 +51,110 @@
   },
   "entity": {
     "binary_sensor": {
+      "management_status": {
+        "name": "Management connection"
+      },
+      "status": {
+        "name": "Status"
+      }
+    },
+    "number": {
+      "entity_broadcast_range": {
+        "name": "Entity broadcast range"
+      },
+      "max_players": {
+        "name": "Maximum players"
+      },
+      "operator_user_permission_level": {
+        "name": "Operator user permission level"
+      },
+      "pause_when_empty_seconds": {
+        "name": "Pause when empty"
+      },
+      "player_idle_timeout": {
+        "name": "Player idle timeout"
+      },
+      "simulation_distance": {
+        "name": "Simulation distance"
+      },
+      "spawn_protection_radius": {
+        "name": "Spawn protection radius"
+      },
+      "status_heartbeat_interval": {
+        "name": "Status heartbeat interval"
+      },
+      "view_distance": {
+        "name": "Viewing distance"
+      }
+    },
+    "select": {
+      "difficulty": {
+        "name": "Difficulty",
+        "state": {
+          "easy": "Easy",
+          "hard": "Hard",
+          "normal": "Normal",
+          "peaceful": "Peaceful"
+        }
+      },
+      "game_mode": {
+        "name": "Game mode",
+        "state": {
+          "adventure": "Adventure",
+          "creative": "Creative",
+          "spectator": "Spectator",
+          "survival": "Survival"
+        }
+      }
+    },
+    "sensor": {
+      "allowlist": {
+        "name": "Allowlist"
+      },
+      "bans": {
+        "name": "Bans"
+      },
+      "edition": {
+        "name": "Edition"
+      },
+      "game_mode": {
+        "name": "Game mode"
+      },
+      "game_rules": {
+        "name": "Game rules"
+      },
+      "ip_bans": {
+        "name": "IP bans"
+      },
+      "latency": {
+        "name": "Latency"
+      },
+      "map_name": {
+        "name": "Map name"
+      },
+      "motd": {
+        "name": "World message"
+      },
+      "operators": {
+        "name": "Operators"
+      },
+      "players": {
+        "name": "Connected players"
+      },
+      "players_max": {
+        "name": "Players max"
+      },
+      "players_online": {
+        "name": "Players online"
+      },
+      "protocol_version": {
+        "name": "Protocol version"
+      },
+      "version": {
+        "name": "Version"
+      }
+    },
+    "switch": {
       "accept_transfers": {
         "name": "Accepts transfers"
       },
@@ -69,12 +173,6 @@
       "hide_online_players": {
         "name": "Hide online players"
       },
-      "management_status": {
-        "name": "Management connection"
-      },
-      "status": {
-        "name": "Status"
-      },
       "status_replies": {
         "name": "Status replies"
       },
@@ -82,96 +180,9 @@
         "name": "Use allowlist"
       }
     },
-    "sensor": {
-      "allowlist": {
-        "name": "Allowlist"
-      },
-      "bans": {
-        "name": "Bans"
-      },
-      "difficulty": {
-        "name": "Difficulty",
-        "state": {
-          "easy": "Easy",
-          "hard": "Hard",
-          "normal": "Normal",
-          "peaceful": "Peaceful"
-        }
-      },
-      "edition": {
-        "name": "Edition"
-      },
-      "entity_broadcast_range": {
-        "name": "Entity broadcast range"
-      },
-      "game_mode": {
-        "name": "Game mode"
-      },
-      "game_rules": {
-        "name": "Game rules"
-      },
-      "ip_bans": {
-        "name": "IP bans"
-      },
-      "latency": {
-        "name": "Latency"
-      },
-      "map_name": {
-        "name": "Map name"
-      },
-      "max_players": {
-        "name": "Maximum players"
-      },
+    "text": {
       "motd": {
-        "name": "World message"
-      },
-      "msmp_game_mode": {
-        "name": "MSMP Game mode"
-      },
-      "msmp_motd": {
-        "name": "MSMP World message"
-      },
-      "msmp_protocol_version": {
-        "name": "MSMP Protocol version"
-      },
-      "operator_user_permission_level": {
-        "name": "Operator user permission level"
-      },
-      "operators": {
-        "name": "Operators"
-      },
-      "pause_when_empty_seconds": {
-        "name": "Pause when empty"
-      },
-      "player_idle_timeout": {
-        "name": "Player idle timeout"
-      },
-      "players": {
-        "name": "Connected players"
-      },
-      "players_max": {
-        "name": "Players max"
-      },
-      "players_online": {
-        "name": "Players online"
-      },
-      "protocol_version": {
-        "name": "Protocol version"
-      },
-      "simulation_distance": {
-        "name": "Simulation distance"
-      },
-      "spawn_protection_radius": {
-        "name": "Spawn protection radius"
-      },
-      "status_heartbeat_interval": {
-        "name": "Status heartbeat interval"
-      },
-      "version": {
-        "name": "Version"
-      },
-      "view_distance": {
-        "name": "Viewing distance"
+        "name": "Message of the day"
       }
     }
   },

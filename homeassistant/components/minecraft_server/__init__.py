@@ -21,7 +21,14 @@ from .coordinator import (
     MinecraftServerRuntimeData,
 )
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.TEXT,
+]
 
 _LOGGER = logging.getLogger(__name__)
 

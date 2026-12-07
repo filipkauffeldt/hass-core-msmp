@@ -1,6 +1,103 @@
 {
   "entity": {
     "binary_sensor": {
+      "management_status": {
+        "default": "mdi:lan",
+        "state": {
+          "off": "mdi:lan-disconnect",
+          "on": "mdi:lan-connect"
+        }
+      },
+      "status": {
+        "default": "mdi:lan",
+        "state": {
+          "off": "mdi:lan-disconnect",
+          "on": "mdi:lan-connect"
+        }
+      }
+    },
+    "number": {
+      "entity_broadcast_range": {
+        "default": "mdi:broadcast"
+      },
+      "max_players": {
+        "default": "mdi:account-multiple-plus"
+      },
+      "operator_user_permission_level": {
+        "default": "mdi:account-key"
+      },
+      "pause_when_empty_seconds": {
+        "default": "mdi:timer-pause"
+      },
+      "player_idle_timeout": {
+        "default": "mdi:timer-sand"
+      },
+      "simulation_distance": {
+        "default": "mdi:map-marker-distance"
+      },
+      "spawn_protection_radius": {
+        "default": "mdi:shield-home"
+      },
+      "status_heartbeat_interval": {
+        "default": "mdi:heart-pulse"
+      },
+      "view_distance": {
+        "default": "mdi:eye"
+      }
+    },
+    "select": {
+      "difficulty": {
+        "default": "mdi:sword-cross"
+      },
+      "game_mode": {
+        "default": "mdi:gamepad-variant"
+      }
+    },
+    "sensor": {
+      "allowlist": {
+        "default": "mdi:account-check"
+      },
+      "bans": {
+        "default": "mdi:account-cancel"
+      },
+      "edition": {
+        "default": "mdi:minecraft"
+      },
+      "game_mode": {
+        "default": "mdi:cog"
+      },
+      "ip_bans": {
+        "default": "mdi:ip-network"
+      },
+      "latency": {
+        "default": "mdi:signal"
+      },
+      "map_name": {
+        "default": "mdi:map"
+      },
+      "motd": {
+        "default": "mdi:minecraft"
+      },
+      "operators": {
+        "default": "mdi:account-star"
+      },
+      "players": {
+        "default": "mdi:account-multiple"
+      },
+      "players_max": {
+        "default": "mdi:account-multiple"
+      },
+      "players_online": {
+        "default": "mdi:account-multiple"
+      },
+      "protocol_version": {
+        "default": "mdi:numeric"
+      },
+      "version": {
+        "default": "mdi:numeric"
+      }
+    },
+    "switch": {
       "accept_transfers": {
         "default": "mdi:swap-horizontal"
       },
@@ -35,20 +132,6 @@
           "on": "mdi:eye-off"
         }
       },
-      "management_status": {
-        "default": "mdi:lan",
-        "state": {
-          "off": "mdi:lan-disconnect",
-          "on": "mdi:lan-connect"
-        }
-      },
-      "status": {
-        "default": "mdi:lan",
-        "state": {
-          "off": "mdi:lan-disconnect",
-          "on": "mdi:lan-connect"
-        }
-      },
       "status_replies": {
         "default": "mdi:message-reply",
         "state": {
@@ -64,60 +147,9 @@
         }
       }
     },
-    "sensor": {
-      "allowlist": {
-        "default": "mdi:account-check"
-      },
-      "bans": {
-        "default": "mdi:account-cancel"
-      },
-      "difficulty": {
-        "default": "mdi:sword-cross"
-      },
-      "edition": {
-        "default": "mdi:minecraft"
-      },
-      "game_mode": {
-        "default": "mdi:cog"
-      },
-      "ip_bans": {
-        "default": "mdi:ip-network"
-      },
-      "latency": {
-        "default": "mdi:signal"
-      },
-      "map_name": {
-        "default": "mdi:map"
-      },
-      "max_players": {
-        "default": "mdi:account-multiple-plus"
-      },
+    "text": {
       "motd": {
         "default": "mdi:minecraft"
-      },
-      "msmp_motd": {
-        "default": "mdi:minecraft"
-      },
-      "operators": {
-        "default": "mdi:account-star"
-      },
-      "pause_when_empty_seconds": {
-        "default": "mdi:timer-pause"
-      },
-      "players": {
-        "default": "mdi:account-multiple"
-      },
-      "players_max": {
-        "default": "mdi:account-multiple"
-      },
-      "players_online": {
-        "default": "mdi:account-multiple"
-      },
-      "protocol_version": {
-        "default": "mdi:numeric"
-      },
-      "version": {
-        "default": "mdi:numeric"
       }
     }
   }
