@@ -1,4 +1,104 @@
 # serializer version: 1
+# name: test_entities[button][button.mc_dummyserver_com_25566_save_world-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'button',
+    'entity_category': None,
+    'entity_id': 'button.mc_dummyserver_com_25566_save_world',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Save world',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Save world',
+    'platform': 'minecraft_server',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'save',
+    'unique_id': '01234567890123456789012345678901-save',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[button][button.mc_dummyserver_com_25566_save_world-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'mc.dummyserver.com:25566 Save world',
+    }),
+    'context': <ANY>,
+    'entity_id': 'button.mc_dummyserver_com_25566_save_world',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[button][button.mc_dummyserver_com_25566_stop_server-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'button',
+    'entity_category': None,
+    'entity_id': 'button.mc_dummyserver_com_25566_stop_server',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Stop server',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Stop server',
+    'platform': 'minecraft_server',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'stop',
+    'unique_id': '01234567890123456789012345678901-stop',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[button][button.mc_dummyserver_com_25566_stop_server-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'mc.dummyserver.com:25566 Stop server',
+    }),
+    'context': <ANY>,
+    'entity_id': 'button.mc_dummyserver_com_25566_stop_server',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_entities[number][number.mc_dummyserver_com_25566_entity_broadcast_range-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([

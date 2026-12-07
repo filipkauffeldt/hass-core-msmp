@@ -1,4 +1,4 @@
-"""Tests for the entities that change server settings."""
+"""Tests for the entities that change server settings and run server commands."""
 
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.components.minecraft_server.msmp.models import (
     MsmpAllowFlight,
     MsmpAutosave,
@@ -54,6 +55,8 @@ DIFFICULTY_ENTITY = "select.mc_dummyserver_com_25566_difficulty"
 GAME_MODE_ENTITY = "select.mc_dummyserver_com_25566_game_mode"
 MAX_PLAYERS_ENTITY = "number.mc_dummyserver_com_25566_maximum_players"
 MOTD_ENTITY = "text.mc_dummyserver_com_25566_message_of_the_day"
+SAVE_ENTITY = "button.mc_dummyserver_com_25566_save_world"
+STOP_ENTITY = "button.mc_dummyserver_com_25566_stop_server"
 VIEW_DISTANCE_ENTITY = "number.mc_dummyserver_com_25566_viewing_distance"
 
 
@@ -62,7 +65,7 @@ VIEW_DISTANCE_ENTITY = "number.mc_dummyserver_com_25566_viewing_distance"
 )
 @pytest.mark.parametrize(
     "platform",
-    [Platform.NUMBER, Platform.SELECT, Platform.SWITCH, Platform.TEXT],
+    [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SWITCH, Platform.TEXT],
 )
 async def test_entities(
     hass: HomeAssistant,
@@ -83,7 +86,7 @@ async def test_entities(
 @pytest.mark.usefixtures("mock_java_server", "mock_msmp_client")
 @pytest.mark.parametrize(
     "platform",
-    [Platform.NUMBER, Platform.SELECT, Platform.SWITCH, Platform.TEXT],
+    [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SWITCH, Platform.TEXT],
 )
 async def test_no_entities_without_management(
     hass: HomeAssistant,
@@ -222,3 +225,28 @@ async def test_change_setting(
     setter.assert_awaited_once_with(expected_arg)
     assert hass.states.get(entity_id).state == expected_state
     assert client.get_all.await_count == polls_before
+
+
+@pytest.mark.usefixtures("mock_java_server")
+@pytest.mark.parametrize(
+    ("entity_id", "client_method"),
+    [
+        pytest.param(SAVE_ENTITY, "save", id="save"),
+        pytest.param(STOP_ENTITY, "stop", id="stop"),
+    ],
+)
+async def test_press_button(
+    hass: HomeAssistant,
+    msmp_mock_config_entry: MockConfigEntry,
+    mock_msmp_client: MagicMock,
+    entity_id: str,
+    client_method: str,
+) -> None:
+    """Test pressing a button sends its command to the server."""
+    await setup_integration(hass, msmp_mock_config_entry)
+
+    await hass.services.async_call(
+        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
+    )
+
+    getattr(mock_msmp_client.return_value, client_method).assert_awaited_once_with()

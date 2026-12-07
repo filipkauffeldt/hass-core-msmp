@@ -16,6 +16,14 @@
         }
       }
     },
+    "button": {
+      "save": {
+        "default": "mdi:content-save"
+      },
+      "stop": {
+        "default": "mdi:stop"
+      }
+    },
     "number": {
       "entity_broadcast_range": {
         "default": "mdi:broadcast"

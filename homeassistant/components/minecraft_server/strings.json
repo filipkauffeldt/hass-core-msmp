@@ -58,6 +58,14 @@
         "name": "Status"
       }
     },
+    "button": {
+      "save": {
+        "name": "Save world"
+      },
+      "stop": {
+        "name": "Stop server"
+      }
+    },
     "number": {
       "entity_broadcast_range": {
         "name": "Entity broadcast range"
