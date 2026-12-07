@@ -160,5 +160,40 @@
         "default": "mdi:minecraft"
       }
     }
+  },
+  "services": {
+    "add_operator": {
+      "service": "mdi:account-star"
+    },
+    "allowlist_add": {
+      "service": "mdi:account-check"
+    },
+    "allowlist_remove": {
+      "service": "mdi:account-remove"
+    },
+    "ban_ip": {
+      "service": "mdi:ip-network"
+    },
+    "ban_player": {
+      "service": "mdi:account-cancel"
+    },
+    "kick_player": {
+      "service": "mdi:exit-run"
+    },
+    "remove_operator": {
+      "service": "mdi:account-star-outline"
+    },
+    "send_message": {
+      "service": "mdi:message-text"
+    },
+    "set_game_rule": {
+      "service": "mdi:book-cog"
+    },
+    "unban_ip": {
+      "service": "mdi:ip-network-outline"
+    },
+    "unban_player": {
+      "service": "mdi:account-check-outline"
+    }
   }
 }

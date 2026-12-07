@@ -201,8 +201,211 @@
     "management_connection_failed": {
       "message": "Failed to reach the management server: {error}"
     },
+    "management_not_configured": {
+      "message": "{title} has no management connection. Add one to use this action."
+    },
     "management_request_failed": {
       "message": "The management server rejected the request: {error}"
+    }
+  },
+  "services": {
+    "add_operator": {
+      "description": "Makes players operators of a Minecraft server.",
+      "fields": {
+        "bypasses_player_limit": {
+          "description": "Whether the operators can join when the server is full.",
+          "name": "Bypass player limit"
+        },
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "permission_level": {
+          "description": "The operator permission level, from 1 to 4. Defaults to the server setting.",
+          "name": "Permission level"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Add operator"
+    },
+    "allowlist_add": {
+      "description": "Adds players to the allowlist of a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Add to allowlist"
+    },
+    "allowlist_remove": {
+      "description": "Removes players from the allowlist of a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Remove from allowlist"
+    },
+    "ban_ip": {
+      "description": "Bans IP addresses from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "expires": {
+          "description": "When the ban ends. Leave empty for a permanent ban.",
+          "name": "Expires"
+        },
+        "ips": {
+          "description": "The IP addresses to ban.",
+          "name": "IP addresses"
+        },
+        "players": {
+          "description": "Ban the IP addresses these connected players use.",
+          "name": "Players"
+        },
+        "reason": {
+          "description": "Why the ban was made. Shown to the banned player.",
+          "name": "Reason"
+        }
+      },
+      "name": "Ban IP address"
+    },
+    "ban_player": {
+      "description": "Bans players from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "expires": {
+          "description": "When the ban ends. Leave empty for a permanent ban.",
+          "name": "Expires"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        },
+        "reason": {
+          "description": "Why the ban was made. Shown to the banned player.",
+          "name": "Reason"
+        }
+      },
+      "name": "Ban player"
+    },
+    "kick_player": {
+      "description": "Disconnects players from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "message": {
+          "description": "The message shown to the kicked players.",
+          "name": "Message"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Kick player"
+    },
+    "remove_operator": {
+      "description": "Removes operator rights from players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Remove operator"
+    },
+    "send_message": {
+      "description": "Sends a system message to the players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "message": {
+          "description": "The message to send.",
+          "name": "Message"
+        },
+        "overlay": {
+          "description": "Show the message above the hotbar instead of in the chat.",
+          "name": "Overlay"
+        },
+        "players": {
+          "description": "The players who receive the message. Leave empty to send it to everyone.",
+          "name": "Players"
+        }
+      },
+      "name": "Send message"
+    },
+    "set_game_rule": {
+      "description": "Changes a game rule on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "key": {
+          "description": "The key of the game rule.",
+          "name": "Game rule"
+        },
+        "value": {
+          "description": "The new value: true, false or a whole number.",
+          "name": "Value"
+        }
+      },
+      "name": "Set game rule"
+    },
+    "unban_ip": {
+      "description": "Lifts the ban of IP addresses on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "ips": {
+          "description": "The IP addresses to unban.",
+          "name": "IP addresses"
+        }
+      },
+      "name": "Unban IP address"
+    },
+    "unban_player": {
+      "description": "Lifts the ban of players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
+      },
+      "name": "Unban player"
     }
   }
 }
