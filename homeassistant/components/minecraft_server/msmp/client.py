@@ -25,6 +25,7 @@ from .models import (
     MsmpHideOnlinePlayers,
     MsmpIpBan,
     MsmpMaxPlayers,
+    MsmpMotd,
     MsmpOperator,
     MsmpOperatorUserPermissionLevel,
     MsmpPauseWhenEmptySeconds,
@@ -274,6 +275,10 @@ class MsmpClient:
             MsmpPauseWhenEmptySeconds.from_result,
         )
 
+    async def get_motd(self) -> MsmpMotd:
+        """Return the server's message of the day."""
+        return await self._get("minecraft:serversettings/motd", MsmpMotd.from_result)
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints, calling them concurrently.
 
@@ -316,6 +321,7 @@ class MsmpClient:
                 use_allowlist = optional(self.get_use_allowlist)
                 max_players = optional(self.get_max_players)
                 pause_when_empty_seconds = optional(self.get_pause_when_empty_seconds)
+                motd = optional(self.get_motd)
         except* MsmpError as group:
             # Only the status task can raise an MsmpError
             raise group.exceptions[0] from None
@@ -351,6 +357,7 @@ class MsmpClient:
                 use_allowlist=use_allowlist.result(),
                 max_players=max_players.result(),
                 pause_when_empty_seconds=pause_when_empty_seconds.result(),
+                motd=motd.result(),
             ),
         )
 

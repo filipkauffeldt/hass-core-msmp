@@ -95,6 +95,9 @@
       "motd": {
         "default": "mdi:minecraft"
       },
+      "msmp_motd": {
+        "default": "mdi:minecraft"
+      },
       "operators": {
         "default": "mdi:account-star"
       },

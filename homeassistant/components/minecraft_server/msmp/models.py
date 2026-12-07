@@ -75,6 +75,7 @@ class MsmpServerSettings:
     use_allowlist: MsmpUseAllowlist | None
     max_players: MsmpMaxPlayers | None
     pause_when_empty_seconds: MsmpPauseWhenEmptySeconds | None
+    motd: MsmpMotd | None
 
 
 @dataclass
@@ -455,3 +456,15 @@ class MsmpPauseWhenEmptySeconds:
     def from_result(cls, result: int) -> Self:
         """Build the pause when empty setting from the method's result."""
         return cls(seconds=_as_int(result))
+
+
+@dataclass
+class MsmpMotd:
+    """The message of the day, as returned by `minecraft:serversettings/motd`."""
+
+    message: str
+
+    @classmethod
+    def from_result(cls, result: str) -> Self:
+        """Build the message of the day from the method's result."""
+        return cls(message=_as_str(result))

@@ -57,6 +57,7 @@ KEY_MSMP_OPERATORS = "operators"
 KEY_MSMP_DIFFICULTY = "difficulty"
 KEY_MSMP_MAX_PLAYERS = "max_players"
 KEY_MSMP_PAUSE_WHEN_EMPTY_SECONDS = "pause_when_empty_seconds"
+KEY_MSMP_MOTD = "msmp_motd"
 KEY_GAME_RULES = "game_rules"
 
 UNIT_PLAYERS_MAX = "players"
@@ -383,6 +384,14 @@ MANAGEMENT_SENSOR_DESCRIPTIONS = [
         attributes_fn=None,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
+    ),
+    MinecraftServerManagementSensorEntityDescription(
+        key=KEY_MSMP_MOTD,
+        translation_key=KEY_MSMP_MOTD,
+        data_fn=lambda data: data.server_settings.motd,
+        value_fn=lambda setting: setting.message,
+        attributes_fn=None,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 ]
 
