@@ -50,6 +50,11 @@ class MsmpClientResponse:
     server_status: MsmpServerStatus | None = None
     server_settings: MsmpServerSettings | None = None
     game_rules: MsmpGameRules | None = None
+    allowlist: list[MsmpPlayer] | None = None
+    bans: list[MsmpUserBan] | None = None
+    ip_bans: list[MsmpIpBan] | None = None
+    players: list[MsmpPlayer] | None = None
+    operators: list[MsmpOperator] | None = None
 
 
 @dataclass
@@ -69,6 +74,12 @@ class MsmpServerSettings:
     hide_online_players: MsmpHideOnlinePlayers | None = None
     status_replies: MsmpStatusReplies | None = None
     entity_broadcast_range: MsmpEntityBroadcastRange | None = None
+    autosave: MsmpAutosave | None = None
+    difficulty: MsmpDifficulty | None = None
+    enforce_allowlist: MsmpEnforceAllowlist | None = None
+    use_allowlist: MsmpUseAllowlist | None = None
+    max_players: MsmpMaxPlayers | None = None
+    pause_when_empty_seconds: MsmpPauseWhenEmptySeconds | None = None
 
 
 @dataclass
@@ -126,6 +137,71 @@ class MsmpPlayer:
         return cls(
             id=_require_str(result_dict["id"], "player id"),
             name=_require_str(result_dict["name"], "player name"),
+        )
+
+
+@dataclass
+class MsmpOperator:
+    """An operator on the server."""
+
+    player: MsmpPlayer
+    permission_level: int
+    bypasses_player_limit: bool
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build an operator from its JSON representation."""
+        result_dict = _require_dict(result, "operator")
+        return cls(
+            player=MsmpPlayer.from_result(result_dict["player"]),
+            permission_level=_require_int(
+                result_dict["permissionLevel"], "operator permission level"
+            ),
+            bypasses_player_limit=_require_bool(
+                result_dict["bypassesPlayerLimit"], "operator bypasses player limit"
+            ),
+        )
+
+
+@dataclass
+class MsmpUserBan:
+    """A banned player."""
+
+    player: MsmpPlayer
+    reason: str
+    source: str
+    expires: str
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build a banned player from its JSON representation."""
+        result_dict = _require_dict(result, "banned player")
+        return cls(
+            player=MsmpPlayer.from_result(result_dict["player"]),
+            reason=_require_str(result_dict["reason"], "ban reason"),
+            source=_require_str(result_dict["source"], "ban source"),
+            expires=_require_str(result_dict["expires"], "ban expiry"),
+        )
+
+
+@dataclass
+class MsmpIpBan:
+    """A banned IP address."""
+
+    ip: str
+    reason: str
+    source: str
+    expires: str
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build a banned IP address from its JSON representation."""
+        result_dict = _require_dict(result, "banned IP address")
+        return cls(
+            ip=_require_str(result_dict["ip"], "banned IP address"),
+            reason=_require_str(result_dict["reason"], "ban reason"),
+            source=_require_str(result_dict["source"], "ban source"),
+            expires=_require_str(result_dict["expires"], "ban expiry"),
         )
 
 
@@ -327,3 +403,88 @@ class MsmpEntityBroadcastRange:
     def from_result(cls, result: object) -> Self:
         """Build the entity broadcast range from the method's result."""
         return cls(percentage=_require_int(result, "entity broadcast range"))
+
+
+@dataclass
+class MsmpAutosave:
+    """Whether automatic world saving is enabled, as returned by `minecraft:serversettings/autosave`."""
+
+    enabled: bool
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the autosave setting from the method's result."""
+        return cls(enabled=_require_bool(result, "autosave"))
+
+
+class MsmpDifficultyName(StrEnum):
+    """The difficulty levels the protocol defines."""
+
+    PEACEFUL = "peaceful"
+    EASY = "easy"
+    NORMAL = "normal"
+    HARD = "hard"
+
+
+@dataclass
+class MsmpDifficulty:
+    """The difficulty level of the server, as returned by `minecraft:serversettings/difficulty`."""
+
+    difficulty: MsmpDifficultyName
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the difficulty from the method's result.
+
+        Raises TypeError if the result is not a string, or ValueError if it is not
+        one of the protocol's difficulty levels.
+        """
+        return cls(difficulty=MsmpDifficultyName(_require_str(result, "difficulty")))
+
+
+@dataclass
+class MsmpEnforceAllowlist:
+    """Whether the allowlist is enforced, as returned by `minecraft:serversettings/enforce_allowlist`."""
+
+    enforced: bool
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the enforce allowlist setting from the method's result."""
+        return cls(enforced=_require_bool(result, "enforce allowlist"))
+
+
+@dataclass
+class MsmpUseAllowlist:
+    """Whether the allowlist is used, as returned by `minecraft:serversettings/use_allowlist`."""
+
+    used: bool
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the use allowlist setting from the method's result."""
+        return cls(used=_require_bool(result, "use allowlist"))
+
+
+@dataclass
+class MsmpMaxPlayers:
+    """The maximum number of players, as returned by `minecraft:serversettings/max_players`."""
+
+    max_players: int
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the maximum number of players from the method's result."""
+        return cls(max_players=_require_int(result, "max players"))
+
+
+@dataclass
+class MsmpPauseWhenEmptySeconds:
+    """The seconds before pausing an empty server, as returned by `minecraft:serversettings/pause_when_empty_seconds`."""
+
+    seconds: int
+
+    @classmethod
+    def from_result(cls, result: object) -> Self:
+        """Build the pause when empty setting from the method's result."""
+        return cls(seconds=_require_int(result, "pause when empty seconds"))

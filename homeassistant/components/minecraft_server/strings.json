@@ -54,8 +54,29 @@
       "allow_flight": {
         "name": "Flight allowed"
       },
+      "allowlist": {
+        "name": "Allowlist"
+      },
+      "autosave": {
+        "name": "Autosave"
+      },
+      "bans": {
+        "name": "Bans"
+      },
+      "difficulty": {
+        "name": "Difficulty",
+        "state": {
+          "easy": "Easy",
+          "hard": "Hard",
+          "normal": "Normal",
+          "peaceful": "Peaceful"
+        }
+      },
       "edition": {
         "name": "Edition"
+      },
+      "enforce_allowlist": {
+        "name": "Enforce allowlist"
       },
       "entity_broadcast_range": {
         "name": "Entity broadcast range"
@@ -72,11 +93,17 @@
       "hide_online_players": {
         "name": "Hide online players"
       },
+      "ip_bans": {
+        "name": "IP bans"
+      },
       "latency": {
         "name": "Latency"
       },
       "map_name": {
         "name": "Map name"
+      },
+      "max_players": {
+        "name": "Maximum players"
       },
       "motd": {
         "name": "World message"
@@ -90,8 +117,17 @@
       "operator_user_permission_level": {
         "name": "Operator user permission level"
       },
+      "operators": {
+        "name": "Operators"
+      },
+      "pause_when_empty_seconds": {
+        "name": "Pause when empty"
+      },
       "player_idle_timeout": {
         "name": "Player idle timeout"
+      },
+      "players": {
+        "name": "Connected players"
       },
       "players_max": {
         "name": "Players max"
@@ -113,6 +149,9 @@
       },
       "status_replies": {
         "name": "Status replies"
+      },
+      "use_allowlist": {
+        "name": "Use allowlist"
       },
       "version": {
         "name": "Version"

@@ -14,13 +14,21 @@ from .exceptions import MsmpError, MsmpRequestError
 from .models import (
     MsmpAcceptTransfers,
     MsmpAllowFlight,
+    MsmpAutosave,
     MsmpClientResponse,
+    MsmpDifficulty,
+    MsmpEnforceAllowlist,
     MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
     MsmpGameRules,
     MsmpHideOnlinePlayers,
+    MsmpIpBan,
+    MsmpMaxPlayers,
+    MsmpOperator,
     MsmpOperatorUserPermissionLevel,
+    MsmpPauseWhenEmptySeconds,
+    MsmpPlayer,
     MsmpPlayerIdleTimeout,
     MsmpServerSettings,
     MsmpServerStatus,
@@ -28,6 +36,8 @@ from .models import (
     MsmpSpawnProtectionRadius,
     MsmpStatusHeartbeatInterval,
     MsmpStatusReplies,
+    MsmpUseAllowlist,
+    MsmpUserBan,
     MsmpViewDistance,
 )
 from .ws_connection import DEFAULT_TLS, WsConnection
@@ -42,6 +52,21 @@ def _parse_result(
     """Parse a server response and report malformed results as request errors."""
     try:
         return parser(result)
+    except (KeyError, TypeError, ValueError) as err:
+        raise MsmpRequestError(
+            f"Unexpected {description} response: {result!r}"
+        ) from err
+
+
+def _parse_list_result(
+    result: object, parser: Callable[[object], _ResultT], description: str
+) -> list[_ResultT]:
+    """Parse a server response array and report malformed results as request errors."""
+    if not isinstance(result, list):
+        raise MsmpRequestError(f"Unexpected {description} response: {result!r}")
+
+    try:
+        return [parser(entry) for entry in result]
     except (KeyError, TypeError, ValueError) as err:
         raise MsmpRequestError(
             f"Unexpected {description} response: {result!r}"
@@ -104,6 +129,36 @@ class MsmpClient:
         result = await self.call("minecraft:gamerules")
 
         return _parse_result(result, MsmpGameRules.from_result, "game rules")
+
+    async def get_allowlist(self) -> list[MsmpPlayer]:
+        """Return the players on the allowlist."""
+        result = await self.call("minecraft:allowlist")
+
+        return _parse_list_result(result, MsmpPlayer.from_result, "allowlist")
+
+    async def get_bans(self) -> list[MsmpUserBan]:
+        """Return the banned players."""
+        result = await self.call("minecraft:bans")
+
+        return _parse_list_result(result, MsmpUserBan.from_result, "bans")
+
+    async def get_ip_bans(self) -> list[MsmpIpBan]:
+        """Return the banned IP addresses."""
+        result = await self.call("minecraft:ip_bans")
+
+        return _parse_list_result(result, MsmpIpBan.from_result, "IP bans")
+
+    async def get_players(self) -> list[MsmpPlayer]:
+        """Return the connected players."""
+        result = await self.call("minecraft:players")
+
+        return _parse_list_result(result, MsmpPlayer.from_result, "players")
+
+    async def get_operators(self) -> list[MsmpOperator]:
+        """Return the server's operators."""
+        result = await self.call("minecraft:operators")
+
+        return _parse_list_result(result, MsmpOperator.from_result, "operators")
 
     async def get_player_idle_timeout(self) -> MsmpPlayerIdleTimeout:
         """Return the number of seconds a player can be inactive before being kicked."""
@@ -220,6 +275,49 @@ class MsmpClient:
         except MsmpError as err:
             return err
 
+    async def get_autosave(self) -> MsmpAutosave:
+        """Return whether automatic world saving is enabled."""
+        result = await self.call("minecraft:serversettings/autosave")
+
+        return _parse_result(result, MsmpAutosave.from_result, "autosave")
+
+    async def get_difficulty(self) -> MsmpDifficulty:
+        """Return the difficulty level.
+
+        Raises MsmpRequestError if the server's answer is not a valid difficulty.
+        """
+        result = await self.call("minecraft:serversettings/difficulty")
+
+        return _parse_result(result, MsmpDifficulty.from_result, "server difficulty")
+
+    async def get_enforce_allowlist(self) -> MsmpEnforceAllowlist:
+        """Return whether the allowlist is enforced."""
+        result = await self.call("minecraft:serversettings/enforce_allowlist")
+
+        return _parse_result(
+            result, MsmpEnforceAllowlist.from_result, "enforce allowlist"
+        )
+
+    async def get_use_allowlist(self) -> MsmpUseAllowlist:
+        """Return whether the allowlist is used."""
+        result = await self.call("minecraft:serversettings/use_allowlist")
+
+        return _parse_result(result, MsmpUseAllowlist.from_result, "use allowlist")
+
+    async def get_max_players(self) -> MsmpMaxPlayers:
+        """Return the maximum number of players allowed on the server."""
+        result = await self.call("minecraft:serversettings/max_players")
+
+        return _parse_result(result, MsmpMaxPlayers.from_result, "max players")
+
+    async def get_pause_when_empty_seconds(self) -> MsmpPauseWhenEmptySeconds:
+        """Return the seconds before the game pauses when no players are online."""
+        result = await self.call("minecraft:serversettings/pause_when_empty_seconds")
+
+        return _parse_result(
+            result, MsmpPauseWhenEmptySeconds.from_result, "pause when empty seconds"
+        )
+
     async def get_all(self) -> MsmpClientResponse:
         """Return all endpoints, leaving failed request-level results as None.
 
@@ -280,10 +378,48 @@ class MsmpClient:
                     self.get_entity_broadcast_range, "entity broadcast range"
                 )
             )
+            allowlist = task_group.create_task(
+                self._get_endpoint(self.get_allowlist, "allowlist")
+            )
+            bans = task_group.create_task(self._get_endpoint(self.get_bans, "bans"))
+            ip_bans = task_group.create_task(
+                self._get_endpoint(self.get_ip_bans, "IP bans")
+            )
+            players = task_group.create_task(
+                self._get_endpoint(self.get_players, "players")
+            )
+            operators = task_group.create_task(
+                self._get_endpoint(self.get_operators, "operators")
+            )
+            autosave = task_group.create_task(
+                self._get_endpoint(self.get_autosave, "autosave")
+            )
+            difficulty = task_group.create_task(
+                self._get_endpoint(self.get_difficulty, "difficulty")
+            )
+            enforce_allowlist = task_group.create_task(
+                self._get_endpoint(self.get_enforce_allowlist, "enforce allowlist")
+            )
+            use_allowlist = task_group.create_task(
+                self._get_endpoint(self.get_use_allowlist, "use allowlist")
+            )
+            max_players = task_group.create_task(
+                self._get_endpoint(self.get_max_players, "max players")
+            )
+            pause_when_empty_seconds = task_group.create_task(
+                self._get_endpoint(
+                    self.get_pause_when_empty_seconds, "pause when empty seconds"
+                )
+            )
 
         return MsmpClientResponse(
             server_status=_unwrap_endpoint_result(server_status.result()),
             game_rules=_unwrap_endpoint_result(game_rules.result()),
+            allowlist=_unwrap_endpoint_result(allowlist.result()),
+            bans=_unwrap_endpoint_result(bans.result()),
+            ip_bans=_unwrap_endpoint_result(ip_bans.result()),
+            players=_unwrap_endpoint_result(players.result()),
+            operators=_unwrap_endpoint_result(operators.result()),
             server_settings=MsmpServerSettings(
                 player_idle_timeout=_unwrap_endpoint_result(
                     player_idle_timeout.result()
@@ -311,6 +447,14 @@ class MsmpClient:
                 status_replies=_unwrap_endpoint_result(status_replies.result()),
                 entity_broadcast_range=_unwrap_endpoint_result(
                     entity_broadcast_range.result()
+                ),
+                autosave=_unwrap_endpoint_result(autosave.result()),
+                difficulty=_unwrap_endpoint_result(difficulty.result()),
+                enforce_allowlist=_unwrap_endpoint_result(enforce_allowlist.result()),
+                use_allowlist=_unwrap_endpoint_result(use_allowlist.result()),
+                max_players=_unwrap_endpoint_result(max_players.result()),
+                pause_when_empty_seconds=_unwrap_endpoint_result(
+                    pause_when_empty_seconds.result()
                 ),
             ),
         )

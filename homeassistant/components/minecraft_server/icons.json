@@ -17,11 +17,29 @@
       }
     },
     "sensor": {
+      "allowlist": {
+        "default": "mdi:account-check"
+      },
+      "autosave": {
+        "default": "mdi:content-save"
+      },
+      "bans": {
+        "default": "mdi:account-cancel"
+      },
+      "difficulty": {
+        "default": "mdi:sword-cross"
+      },
       "edition": {
         "default": "mdi:minecraft"
       },
+      "enforce_allowlist": {
+        "default": "mdi:account-lock"
+      },
       "game_mode": {
         "default": "mdi:cog"
+      },
+      "ip_bans": {
+        "default": "mdi:ip-network"
       },
       "latency": {
         "default": "mdi:signal"
@@ -29,8 +47,20 @@
       "map_name": {
         "default": "mdi:map"
       },
+      "max_players": {
+        "default": "mdi:account-multiple-plus"
+      },
       "motd": {
         "default": "mdi:minecraft"
+      },
+      "operators": {
+        "default": "mdi:account-star"
+      },
+      "pause_when_empty_seconds": {
+        "default": "mdi:timer-pause"
+      },
+      "players": {
+        "default": "mdi:account-multiple"
       },
       "players_max": {
         "default": "mdi:account-multiple"
@@ -40,6 +70,9 @@
       },
       "protocol_version": {
         "default": "mdi:numeric"
+      },
+      "use_allowlist": {
+        "default": "mdi:account-key"
       },
       "version": {
         "default": "mdi:numeric"
