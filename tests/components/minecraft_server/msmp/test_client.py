@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from yarl import URL
 
@@ -48,8 +49,14 @@ from homeassistant.components.minecraft_server.msmp.models import (
     MsmpUserBan,
     MsmpViewDistance,
 )
+from homeassistant.components.minecraft_server.msmp.ws_connection import (
+    DEFAULT_REQUEST_TIMEOUT,
+)
+from homeassistant.core import HomeAssistant
 
 from .test_ws_connection import FakeWs
+
+from tests.common import async_fire_time_changed
 
 HOST = "localhost"
 PORT = 25585
@@ -890,21 +897,25 @@ async def test_get_all_optional_endpoint_fails(
 
 
 async def test_get_all_optional_endpoint_times_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     fake_ws_client: tuple[MsmpClient, FakeWs],
 ) -> None:
     """Test a timing-out optional endpoint is None while the others are filled."""
     client, fake_ws = fake_ws_client
-    client._connection._request_timeout = 0.05
-
     call = asyncio.create_task(client.get_all())
 
     for _ in range(len(ALL_RESULTS)):
-        request = await asyncio.wait_for(fake_ws.outgoing.get(), timeout=1)
+        request = await fake_ws.outgoing.get()
         if request["method"] != "minecraft:bans":
             await fake_ws.send_from_server(
                 request["id"], ALL_RESULTS[request["method"]]
             )
-    response = await asyncio.wait_for(call, timeout=1)
+    while client._connection.pending_requests_count > 1:
+        await asyncio.sleep(0)
+    freezer.tick(DEFAULT_REQUEST_TIMEOUT)
+    async_fire_time_changed(hass)
+    response = await call
 
     assert response.bans is None
     assert response.allowlist == []
