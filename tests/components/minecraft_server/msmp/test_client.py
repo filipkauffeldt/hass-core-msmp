@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -947,4 +948,318 @@ async def test_get_all_raises_when_connection_is_lost(
     )
 
     with pytest.raises(MsmpConnectionError, match="Connection lost"):
+        await asyncio.wait_for(call, timeout=1)
+
+
+def _setting_param(client_method: str, value: Any, result: Any, expected: Any) -> Any:
+    """Return a test case for a server setting setter.
+
+    The server answers with the value it was sent.
+    """
+    setting = client_method.removeprefix("set_")
+    return pytest.param(
+        client_method,
+        (value,),
+        {},
+        f"minecraft:serversettings/{setting}/set",
+        [result],
+        result,
+        expected,
+        id=setting,
+    )
+
+
+@pytest.mark.parametrize(
+    ("client_method", "args", "kwargs", "method", "params", "result", "expected"),
+    [
+        _setting_param("set_player_idle_timeout", 10, 10, MsmpPlayerIdleTimeout(10)),
+        _setting_param("set_allow_flight", True, True, MsmpAllowFlight(True)),
+        _setting_param(
+            "set_spawn_protection_radius", 8, 8, MsmpSpawnProtectionRadius(8)
+        ),
+        _setting_param("set_force_game_mode", True, True, MsmpForceGameMode(True)),
+        _setting_param(
+            "set_game_mode",
+            MsmpGameModeName.CREATIVE,
+            "creative",
+            MsmpGameMode(MsmpGameModeName.CREATIVE),
+        ),
+        _setting_param("set_view_distance", 12, 12, MsmpViewDistance(12)),
+        _setting_param("set_simulation_distance", 8, 8, MsmpSimulationDistance(8)),
+        _setting_param("set_accept_transfers", True, True, MsmpAcceptTransfers(True)),
+        _setting_param(
+            "set_status_heartbeat_interval", 30, 30, MsmpStatusHeartbeatInterval(30)
+        ),
+        _setting_param(
+            "set_operator_user_permission_level",
+            2,
+            2,
+            MsmpOperatorUserPermissionLevel(2),
+        ),
+        _setting_param(
+            "set_hide_online_players", True, True, MsmpHideOnlinePlayers(True)
+        ),
+        _setting_param("set_status_replies", False, False, MsmpStatusReplies(False)),
+        _setting_param(
+            "set_entity_broadcast_range", 200, 200, MsmpEntityBroadcastRange(200)
+        ),
+        _setting_param("set_autosave", False, False, MsmpAutosave(False)),
+        _setting_param(
+            "set_difficulty",
+            MsmpDifficultyName.HARD,
+            "hard",
+            MsmpDifficulty(MsmpDifficultyName.HARD),
+        ),
+        _setting_param("set_enforce_allowlist", True, True, MsmpEnforceAllowlist(True)),
+        _setting_param("set_use_allowlist", False, False, MsmpUseAllowlist(False)),
+        _setting_param("set_max_players", 50, 50, MsmpMaxPlayers(50)),
+        _setting_param(
+            "set_pause_when_empty_seconds", 120, 120, MsmpPauseWhenEmptySeconds(120)
+        ),
+        _setting_param("set_motd", "Welcome", "Welcome", MsmpMotd("Welcome")),
+        pytest.param(
+            "add_to_allowlist",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:allowlist/add",
+            [[{"name": PLAYER_NAME}]],
+            [PLAYER_RESULT],
+            [MsmpPlayer(PLAYER_ID, PLAYER_NAME)],
+            id="allowlist_add",
+        ),
+        pytest.param(
+            "remove_from_allowlist",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:allowlist/remove",
+            [[{"name": PLAYER_NAME}]],
+            [],
+            [],
+            id="allowlist_remove",
+        ),
+        pytest.param(
+            "ban_players",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:bans/add",
+            [[{"player": {"name": PLAYER_NAME}}]],
+            [USER_BAN_RESULT],
+            [MsmpUserBan.from_result(USER_BAN_RESULT)],
+            id="ban_players",
+        ),
+        pytest.param(
+            "ban_players",
+            ([PLAYER_NAME],),
+            {
+                "reason": "Griefing",
+                "expires": datetime(
+                    2027, 1, 1, 13, 30, tzinfo=timezone(timedelta(hours=1))
+                ),
+            },
+            "minecraft:bans/add",
+            [
+                [
+                    {
+                        "player": {"name": PLAYER_NAME},
+                        "reason": "Griefing",
+                        "expires": "2027-01-01T12:30:00Z",
+                    }
+                ]
+            ],
+            [USER_BAN_RESULT],
+            [MsmpUserBan.from_result(USER_BAN_RESULT)],
+            id="ban_players_with_details",
+        ),
+        pytest.param(
+            "unban_players",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:bans/remove",
+            [[{"name": PLAYER_NAME}]],
+            [],
+            [],
+            id="unban_players",
+        ),
+        pytest.param(
+            "ban_ips",
+            (),
+            {"ips": ["192.168.0.1"], "player_names": [PLAYER_NAME], "reason": "Spam"},
+            "minecraft:ip_bans/add",
+            [
+                [
+                    {"ip": "192.168.0.1", "reason": "Spam"},
+                    {"player": {"name": PLAYER_NAME}, "reason": "Spam"},
+                ]
+            ],
+            [IP_BAN_RESULT],
+            [MsmpIpBan.from_result(IP_BAN_RESULT)],
+            id="ban_ips",
+        ),
+        pytest.param(
+            "unban_ips",
+            (["192.168.0.1"],),
+            {},
+            "minecraft:ip_bans/remove",
+            [["192.168.0.1"]],
+            [],
+            [],
+            id="unban_ips",
+        ),
+        pytest.param(
+            "add_operators",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:operators/add",
+            [[{"player": {"name": PLAYER_NAME}}]],
+            [OPERATOR_RESULT],
+            [MsmpOperator.from_result(OPERATOR_RESULT)],
+            id="add_operators",
+        ),
+        pytest.param(
+            "add_operators",
+            ([PLAYER_NAME],),
+            {"permission_level": 2, "bypasses_player_limit": False},
+            "minecraft:operators/add",
+            [
+                [
+                    {
+                        "player": {"name": PLAYER_NAME},
+                        "permissionLevel": 2,
+                        "bypassesPlayerLimit": False,
+                    }
+                ]
+            ],
+            [OPERATOR_RESULT],
+            [MsmpOperator.from_result(OPERATOR_RESULT)],
+            id="add_operators_with_details",
+        ),
+        pytest.param(
+            "remove_operators",
+            ([PLAYER_NAME],),
+            {},
+            "minecraft:operators/remove",
+            [[{"name": PLAYER_NAME}]],
+            [],
+            [],
+            id="remove_operators",
+        ),
+        pytest.param(
+            "kick_players",
+            ([PLAYER_NAME],),
+            {"message": "Bye"},
+            "minecraft:players/kick",
+            [[{"player": {"name": PLAYER_NAME}, "message": {"literal": "Bye"}}]],
+            [PLAYER_RESULT],
+            [MsmpPlayer(PLAYER_ID, PLAYER_NAME)],
+            id="kick_players",
+        ),
+        pytest.param(
+            "save",
+            (),
+            {},
+            "minecraft:server/save",
+            [False],
+            True,
+            True,
+            id="save",
+        ),
+        pytest.param(
+            "send_system_message",
+            ("Hello",),
+            {},
+            "minecraft:server/system_message",
+            [{"message": {"literal": "Hello"}, "overlay": False}],
+            True,
+            True,
+            id="system_message_to_everyone",
+        ),
+        pytest.param(
+            "send_system_message",
+            ("Hello",),
+            {"overlay": True, "player_names": [PLAYER_NAME]},
+            "minecraft:server/system_message",
+            [
+                {
+                    "message": {"literal": "Hello"},
+                    "overlay": True,
+                    "receivingPlayers": [{"name": PLAYER_NAME}],
+                }
+            ],
+            True,
+            True,
+            id="system_message_to_players",
+        ),
+        pytest.param(
+            "update_game_rule",
+            ("minecraft:spawn_mobs", False),
+            {},
+            "minecraft:gamerules/update",
+            [{"key": "minecraft:spawn_mobs", "value": False}],
+            {"type": "boolean", "key": "minecraft:spawn_mobs", "value": False},
+            MsmpGameRule(type="boolean", key="minecraft:spawn_mobs", value=False),
+            id="update_game_rule",
+        ),
+    ],
+)
+async def test_write_method(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+    client_method: str,
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+    method: str,
+    params: list[Any],
+    result: Any,
+    expected: Any,
+) -> None:
+    """Test each write method sends its parameter and parses the server's answer."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(getattr(client, client_method)(*args, **kwargs))
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], result)
+
+    assert request["method"] == method
+    assert request["params"] == params
+    assert await asyncio.wait_for(call, timeout=1) == expected
+
+
+async def test_stop_sends_no_params(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+) -> None:
+    """Test stopping the server sends no parameters."""
+    client, fake_ws = fake_ws_client
+
+    call = asyncio.create_task(client.stop())
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], True)
+
+    assert request["method"] == "minecraft:server/stop"
+    assert "params" not in request
+    assert await asyncio.wait_for(call, timeout=1) is True
+
+
+@pytest.mark.parametrize(
+    ("client_method", "args", "result"),
+    [
+        pytest.param("set_max_players", (5,), "5", id="str-for-int"),
+        pytest.param("add_to_allowlist", ([PLAYER_NAME],), {}, id="dict-for-list"),
+        pytest.param("save", (), None, id="none-for-bool"),
+    ],
+)
+async def test_write_method_rejects_invalid_result(
+    fake_ws_client: tuple[MsmpClient, FakeWs],
+    client_method: str,
+    args: tuple[Any, ...],
+    result: Any,
+) -> None:
+    """Test a write result of the wrong type is a request error."""
+    client, fake_ws = fake_ws_client
+    call = asyncio.create_task(getattr(client, client_method)(*args))
+    request = await fake_ws.outgoing.get()
+
+    await fake_ws.send_from_server(request["id"], result)
+
+    with pytest.raises(MsmpRequestError, match=f"Unexpected {request['method']}"):
         await asyncio.wait_for(call, timeout=1)
