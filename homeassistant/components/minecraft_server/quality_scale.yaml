@@ -102,6 +102,8 @@ rules:
       but is non-blocking and therefore OK to be called. Refer to mcstatus FAQ
       https://mcstatus.readthedocs.io/en/stable/pages/faq/#why-doesn-t-bedrockserver-have-an-async-lookup-method
   inject-websession:
-    status: exempt
-    comment: Integration isn't making any HTTP requests.
+    status: done
+    comment: |
+      The MSMP client uses the shared Home Assistant aiohttp session, passed in by
+      the coordinator.
   strict-typing: done

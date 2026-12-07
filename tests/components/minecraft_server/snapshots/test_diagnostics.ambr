@@ -101,9 +101,77 @@
     'config_entry_options': dict({
     }),
     'management_data': dict({
+      'allowlist': '**REDACTED**',
+      'bans': '**REDACTED**',
+      'game_rules': dict({
+        'rules': list([
+          dict({
+            'key': 'doDaylightCycle',
+            'type': 'bool',
+            'value': True,
+          }),
+        ]),
+      }),
+      'ip_bans': '**REDACTED**',
+      'operators': '**REDACTED**',
+      'players': '**REDACTED**',
       'server_settings': dict({
+        'accept_transfers': dict({
+          'accept_transfers': False,
+        }),
+        'allow_flight': dict({
+          'allow_flight': False,
+        }),
+        'autosave': dict({
+          'enabled': True,
+        }),
+        'difficulty': dict({
+          'difficulty': 'normal',
+        }),
+        'enforce_allowlist': dict({
+          'enforced': False,
+        }),
+        'entity_broadcast_range': dict({
+          'percentage': 100,
+        }),
+        'force_game_mode': dict({
+          'force': True,
+        }),
         'game_mode': dict({
           'game_mode': 'survival',
+        }),
+        'hide_online_players': dict({
+          'hide_online_players': False,
+        }),
+        'max_players': dict({
+          'max_players': 20,
+        }),
+        'operator_user_permission_level': dict({
+          'level': 4,
+        }),
+        'pause_when_empty_seconds': dict({
+          'seconds': 60,
+        }),
+        'player_idle_timeout': dict({
+          'player_idle_timeout': 60,
+        }),
+        'simulation_distance': dict({
+          'distance': 10,
+        }),
+        'spawn_protection_radius': dict({
+          'radius': 16,
+        }),
+        'status_heartbeat_interval': dict({
+          'interval': 0,
+        }),
+        'status_replies': dict({
+          'status_replies': True,
+        }),
+        'use_allowlist': dict({
+          'used': True,
+        }),
+        'view_distance': dict({
+          'distance': 10,
         }),
       }),
       'server_status': dict({

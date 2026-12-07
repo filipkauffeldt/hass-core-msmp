@@ -15,6 +15,10 @@ TO_REDACT: Iterable[Any] = {
     CONF_ADDRESS,
     CONF_MANAGEMENT_HOST,
     CONF_MANAGEMENT_SECRET,
+    "allowlist",
+    "bans",
+    "ip_bans",
+    "operators",
     "players",
     "players_list",
 }

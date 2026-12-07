@@ -37,7 +37,7 @@ class FakeWs:
         self.waited_for_n_outgoing_messages = asyncio.Event()
 
     def create_ws_response(
-        self, id: int, output: dict[str, Any] | list | None = None
+        self, id: int, output: dict[str, Any] | int | str | list | None = None
     ) -> aiohttp.WSMessage:
         """Create a WS response object."""
         return aiohttp.WSMessage(
@@ -73,7 +73,7 @@ class FakeWs:
             await self.waited_for_n_outgoing_messages.wait()
 
     async def send_from_server(
-        self, id: int, output: dict[str, Any] | list | None = None
+        self, id: int, output: dict[str, Any] | int | str | list | None = None
     ) -> None:
         """Create a message to send from the "server" to the WS client."""
         await self.send_raw_from_server(self.create_ws_response(id, output))
