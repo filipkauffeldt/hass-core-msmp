@@ -5,7 +5,7 @@ User documentation for the optional management connection of the Minecraft Serve
 ## Use cases
 
 - See who is on the allowlist, who is banned (players and IP addresses) and who is an operator, without opening the server console.
-- Check server settings from the dashboard, for example difficulty, maximum players, autosave and whether the allowlist is enforced.
+- Check and change server settings from the dashboard, for example difficulty, maximum players and autosave (see [Controlling the server](minecraft_server_msmp_actions.md)).
 - Get a notification when the management connection to the server is lost, or when the number of bans changes.
 - Keep the normal monitoring (online status, latency, players online) working even if the management connection fails.
 
@@ -48,7 +48,7 @@ Servers added without a secret behave exactly as before. The management connecti
 
 ## Supported functionality
 
-Only entries with a management connection get the entities below. All of them are read-only. Entities in the **Diagnostic** category appear in the Diagnostic section of the device page. Entities marked "no" under *Enabled by default* must be enabled by hand in the entity settings.
+Only entries with a management connection get the entities below. Entities marked "no" under *Enabled by default* must be enabled by hand in the entity settings.
 
 ### Sensors
 
@@ -59,33 +59,17 @@ Only entries with a management connection get the entities below. All of them ar
 | IP bans | Number of banned IP addresses (details in the attributes) | yes |
 | Connected players | Number of players online, from the management connection | yes |
 | Operators | Number of operators (details in the attributes) | yes |
-| Difficulty | Difficulty: peaceful, easy, normal or hard | yes |
-| Maximum players | Maximum number of players | yes |
-| MSMP Game mode | Default game mode | yes |
-| Viewing distance | View distance of the server | yes |
-| Simulation distance | Simulation distance of the server | yes |
-| MSMP World message | Message of the day (MOTD) from the management connection | yes |
 | Game rules | Number of game rules (the rules are in the attributes) | no |
-| Player idle timeout | Seconds a player can be idle before being kicked | no |
-| Spawn protection radius | Radius of the spawn protection | no |
-| Status heartbeat interval | Interval of the status heartbeat | no |
-| Operator user permission level | Permission level of operators | no |
-| Entity broadcast range | Entity broadcast range, in percent | no |
-| Pause when empty | Seconds before an empty server pauses | no |
 
-### Binary sensors
+### Binary sensor
 
 | Entity | Shows | Enabled by default |
 |---|---|---|
 | Management connection | On while the last management poll succeeded | yes |
-| Autosave | Whether automatic saving is on | yes |
-| Flight allowed | Whether flying is allowed | yes |
-| Enforce allowlist | Whether the allowlist is enforced | yes |
-| Use allowlist | Whether the allowlist is used | yes |
-| Accepts transfers | Whether the server accepts transfers | no |
-| Force game mode | Whether the game mode is forced | no |
-| Hide online players | Whether the online players are hidden | no |
-| Status replies | Whether the server replies to status requests | no |
+
+### Settings, buttons and actions
+
+The server settings, for example difficulty, game mode, message of the day, maximum players, view and simulation distance and autosave, are entities that show the value and let you change it. There are also buttons and actions to manage the server and its players. They are described in [Controlling the server](minecraft_server_msmp_actions.md).
 
 Some values are also available from the normal status check, for example players online, players max, game mode and the world message. The management versions are read through a separate connection and can differ for a moment.
 
@@ -136,7 +120,7 @@ automation:
 
 ## Known limitations
 
-- Management entities are **read-only**. There are no actions yet to change settings or to manage players.
+- The list sensors (allowlist, bans, IP bans, players and operators) are read-only. Change them with the actions in [Controlling the server](minecraft_server_msmp_actions.md).
 - Only Java Edition 1.21.9 or newer is supported.
 - The management connection is chosen when the integration is added, and there is no reconfigure flow.
 - Self-signed TLS certificates are not supported.
