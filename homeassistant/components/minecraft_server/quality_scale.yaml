@@ -1,17 +1,13 @@
 rules:
   # Bronze
-  action-setup:
-    status: exempt
-    comment: Integration doesn't provide any service actions.
+  action-setup: done
   appropriate-polling: done
   brands: done
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
   dependency-transparency: done
-  docs-actions:
-    status: exempt
-    comment: Integration doesn't provide any service actions.
+  docs-actions: done
   docs-conditions:
     status: exempt
     comment: This integration does not have any conditions.
@@ -42,9 +38,7 @@ rules:
       the server address is used to identify that the same service is already configured.
 
   # Silver
-  action-exceptions:
-    status: exempt
-    comment: Integration doesn't provide any service actions.
+  action-exceptions: done
   config-entry-unloading: done
   docs-configuration-parameters:
     status: exempt
@@ -58,9 +52,7 @@ rules:
     status: done
     comment: Handled by coordinator.
   parallel-updates: done
-  reauthentication-flow:
-    status: exempt
-    comment: No authentication is required for the integration.
+  reauthentication-flow: done
   test-coverage: done
 
   # Gold
