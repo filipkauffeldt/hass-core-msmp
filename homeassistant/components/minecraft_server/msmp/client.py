@@ -4,7 +4,8 @@ This module must not import anything from Home Assistant.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
+from datetime import UTC, datetime
 import logging
 from typing import Any, Self
 
@@ -17,10 +18,13 @@ from .models import (
     MsmpAutosave,
     MsmpClientResponse,
     MsmpDifficulty,
+    MsmpDifficultyName,
     MsmpEnforceAllowlist,
     MsmpEntityBroadcastRange,
     MsmpForceGameMode,
     MsmpGameMode,
+    MsmpGameModeName,
+    MsmpGameRule,
     MsmpGameRules,
     MsmpHideOnlinePlayers,
     MsmpIpBan,
@@ -44,6 +48,39 @@ from .models import (
 from .ws_connection import DEFAULT_TLS, WsConnection
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _players(names: Iterable[str]) -> list[dict[str, str]]:
+    """Return players for a request, selected by name."""
+    return [{"name": name} for name in names]
+
+
+def _list_of[T](parse: Callable[[Any], T]) -> Callable[[Any], list[T]]:
+    """Return a parser for a list whose entries are parsed by `parse`."""
+
+    def parse_list(result: Any) -> list[T]:
+        if type(result) is not list:
+            raise TypeError(f"Expected a list, got {result!r}")
+        return [parse(entry) for entry in result]
+
+    return parse_list
+
+
+def _as_bool(result: Any) -> bool:
+    if type(result) is not bool:
+        raise TypeError(f"Expected a bool, got {result!r}")
+    return result
+
+
+def _ban_details(reason: str | None, expires: datetime | None) -> dict[str, str]:
+    """Return the optional fields shared by player and IP bans."""
+    details: dict[str, str] = {}
+    if reason is not None:
+        details["reason"] = reason
+    if expires is not None:
+        # The server parses a Java Instant, which wants a Z suffix
+        details["expires"] = expires.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return details
 
 
 async def _none_on_error[T](getter: Callable[[], Awaitable[T]]) -> T | None:
@@ -95,7 +132,17 @@ class MsmpClient:
 
         Raises MsmpRequestError if the result does not have the expected shape.
         """
-        result = await self.call(method)
+        return self._parse(method, await self.call(method), parse)
+
+    async def _set[T](self, method: str, param: Any, parse: Callable[[Any], T]) -> T:
+        """Call a write method with its one parameter and parse the result.
+
+        Every write method takes a single parameter, sent positionally.
+        """
+        return self._parse(method, await self.call(method, [param]), parse)
+
+    @staticmethod
+    def _parse[T](method: str, result: Any, parse: Callable[[Any], T]) -> T:
         try:
             return parse(result)
         except (AttributeError, KeyError, TypeError, ValueError) as err:
@@ -278,6 +325,313 @@ class MsmpClient:
     async def get_motd(self) -> MsmpMotd:
         """Return the server's message of the day."""
         return await self._get("minecraft:serversettings/motd", MsmpMotd.from_result)
+
+    async def set_player_idle_timeout(self, minutes: int) -> MsmpPlayerIdleTimeout:
+        """Set the minutes a player can be idle before being kicked."""
+        return await self._set(
+            "minecraft:serversettings/player_idle_timeout/set",
+            minutes,
+            MsmpPlayerIdleTimeout.from_result,
+        )
+
+    async def set_allow_flight(self, allowed: bool) -> MsmpAllowFlight:
+        """Set whether players are allowed to fly in survival."""
+        return await self._set(
+            "minecraft:serversettings/allow_flight/set",
+            allowed,
+            MsmpAllowFlight.from_result,
+        )
+
+    async def set_spawn_protection_radius(
+        self, radius: int
+    ) -> MsmpSpawnProtectionRadius:
+        """Set the spawn protection radius."""
+        return await self._set(
+            "minecraft:serversettings/spawn_protection_radius/set",
+            radius,
+            MsmpSpawnProtectionRadius.from_result,
+        )
+
+    async def set_force_game_mode(self, force: bool) -> MsmpForceGameMode:
+        """Set whether players are forced to use the server's default game mode."""
+        return await self._set(
+            "minecraft:serversettings/force_game_mode/set",
+            force,
+            MsmpForceGameMode.from_result,
+        )
+
+    async def set_game_mode(self, mode: MsmpGameModeName) -> MsmpGameMode:
+        """Set the game mode."""
+        return await self._set(
+            "minecraft:serversettings/game_mode/set",
+            mode.value,
+            MsmpGameMode.from_result,
+        )
+
+    async def set_view_distance(self, distance: int) -> MsmpViewDistance:
+        """Set the server's view distance in chunks."""
+        return await self._set(
+            "minecraft:serversettings/view_distance/set",
+            distance,
+            MsmpViewDistance.from_result,
+        )
+
+    async def set_simulation_distance(self, distance: int) -> MsmpSimulationDistance:
+        """Set the server's simulation distance in chunks."""
+        return await self._set(
+            "minecraft:serversettings/simulation_distance/set",
+            distance,
+            MsmpSimulationDistance.from_result,
+        )
+
+    async def set_accept_transfers(self, accept: bool) -> MsmpAcceptTransfers:
+        """Set whether player transfers from other servers are accepted."""
+        return await self._set(
+            "minecraft:serversettings/accept_transfers/set",
+            accept,
+            MsmpAcceptTransfers.from_result,
+        )
+
+    async def set_status_heartbeat_interval(
+        self, seconds: int
+    ) -> MsmpStatusHeartbeatInterval:
+        """Set the status heartbeat interval in seconds."""
+        return await self._set(
+            "minecraft:serversettings/status_heartbeat_interval/set",
+            seconds,
+            MsmpStatusHeartbeatInterval.from_result,
+        )
+
+    async def set_operator_user_permission_level(
+        self, level: int
+    ) -> MsmpOperatorUserPermissionLevel:
+        """Set the permission level assigned to server operators."""
+        return await self._set(
+            "minecraft:serversettings/operator_user_permission_level/set",
+            level,
+            MsmpOperatorUserPermissionLevel.from_result,
+        )
+
+    async def set_hide_online_players(self, hide: bool) -> MsmpHideOnlinePlayers:
+        """Set whether online players are hidden in the server status."""
+        return await self._set(
+            "minecraft:serversettings/hide_online_players/set",
+            hide,
+            MsmpHideOnlinePlayers.from_result,
+        )
+
+    async def set_status_replies(self, enable: bool) -> MsmpStatusReplies:
+        """Set whether the server responds to status requests."""
+        return await self._set(
+            "minecraft:serversettings/status_replies/set",
+            enable,
+            MsmpStatusReplies.from_result,
+        )
+
+    async def set_entity_broadcast_range(
+        self, percentage: int
+    ) -> MsmpEntityBroadcastRange:
+        """Set the entity broadcast range percentage."""
+        return await self._set(
+            "minecraft:serversettings/entity_broadcast_range/set",
+            percentage,
+            MsmpEntityBroadcastRange.from_result,
+        )
+
+    async def set_autosave(self, enable: bool) -> MsmpAutosave:
+        """Set whether automatic world saving is enabled."""
+        return await self._set(
+            "minecraft:serversettings/autosave/set", enable, MsmpAutosave.from_result
+        )
+
+    async def set_difficulty(self, difficulty: MsmpDifficultyName) -> MsmpDifficulty:
+        """Set the difficulty level."""
+        return await self._set(
+            "minecraft:serversettings/difficulty/set",
+            difficulty.value,
+            MsmpDifficulty.from_result,
+        )
+
+    async def set_enforce_allowlist(self, enforce: bool) -> MsmpEnforceAllowlist:
+        """Set whether the allowlist is enforced."""
+        return await self._set(
+            "minecraft:serversettings/enforce_allowlist/set",
+            enforce,
+            MsmpEnforceAllowlist.from_result,
+        )
+
+    async def set_use_allowlist(self, use: bool) -> MsmpUseAllowlist:
+        """Set whether the allowlist is used."""
+        return await self._set(
+            "minecraft:serversettings/use_allowlist/set",
+            use,
+            MsmpUseAllowlist.from_result,
+        )
+
+    async def set_max_players(self, max_players: int) -> MsmpMaxPlayers:
+        """Set the maximum number of players allowed on the server."""
+        return await self._set(
+            "minecraft:serversettings/max_players/set",
+            max_players,
+            MsmpMaxPlayers.from_result,
+        )
+
+    async def set_pause_when_empty_seconds(
+        self, seconds: int
+    ) -> MsmpPauseWhenEmptySeconds:
+        """Set the seconds before the game pauses when no players are online."""
+        return await self._set(
+            "minecraft:serversettings/pause_when_empty_seconds/set",
+            seconds,
+            MsmpPauseWhenEmptySeconds.from_result,
+        )
+
+    async def set_motd(self, message: str) -> MsmpMotd:
+        """Set the server's message of the day."""
+        return await self._set(
+            "minecraft:serversettings/motd/set", message, MsmpMotd.from_result
+        )
+
+    async def add_to_allowlist(self, names: Iterable[str]) -> list[MsmpPlayer]:
+        """Add players to the allowlist and return the new allowlist."""
+        return await self._set(
+            "minecraft:allowlist/add",
+            _players(names),
+            _list_of(MsmpPlayer.from_result),
+        )
+
+    async def remove_from_allowlist(self, names: Iterable[str]) -> list[MsmpPlayer]:
+        """Remove players from the allowlist and return the new allowlist."""
+        return await self._set(
+            "minecraft:allowlist/remove",
+            _players(names),
+            _list_of(MsmpPlayer.from_result),
+        )
+
+    async def ban_players(
+        self,
+        names: Iterable[str],
+        *,
+        reason: str | None = None,
+        expires: datetime | None = None,
+    ) -> list[MsmpUserBan]:
+        """Ban players and return the new ban list."""
+        details = _ban_details(reason, expires)
+        return await self._set(
+            "minecraft:bans/add",
+            [{"player": player, **details} for player in _players(names)],
+            _list_of(MsmpUserBan.from_result),
+        )
+
+    async def unban_players(self, names: Iterable[str]) -> list[MsmpUserBan]:
+        """Unban players and return the new ban list."""
+        return await self._set(
+            "minecraft:bans/remove",
+            _players(names),
+            _list_of(MsmpUserBan.from_result),
+        )
+
+    async def ban_ips(
+        self,
+        *,
+        ips: Iterable[str] = (),
+        player_names: Iterable[str] = (),
+        reason: str | None = None,
+        expires: datetime | None = None,
+    ) -> list[MsmpIpBan]:
+        """Ban IP addresses and return the new IP ban list.
+
+        A player name bans the IP address that player is connected from.
+        """
+        details = _ban_details(reason, expires)
+        entries: list[dict[str, Any]] = [{"ip": ip, **details} for ip in ips]
+        entries.extend(
+            {"player": player, **details} for player in _players(player_names)
+        )
+        return await self._set(
+            "minecraft:ip_bans/add", entries, _list_of(MsmpIpBan.from_result)
+        )
+
+    async def unban_ips(self, ips: Iterable[str]) -> list[MsmpIpBan]:
+        """Unban IP addresses and return the new IP ban list."""
+        return await self._set(
+            "minecraft:ip_bans/remove", list(ips), _list_of(MsmpIpBan.from_result)
+        )
+
+    async def add_operators(
+        self,
+        names: Iterable[str],
+        *,
+        permission_level: int | None = None,
+        bypasses_player_limit: bool | None = None,
+    ) -> list[MsmpOperator]:
+        """Make players operators and return the new operator list."""
+        details: dict[str, Any] = {}
+        if permission_level is not None:
+            details["permissionLevel"] = permission_level
+        if bypasses_player_limit is not None:
+            details["bypassesPlayerLimit"] = bypasses_player_limit
+        return await self._set(
+            "minecraft:operators/add",
+            [{"player": player, **details} for player in _players(names)],
+            _list_of(MsmpOperator.from_result),
+        )
+
+    async def remove_operators(self, names: Iterable[str]) -> list[MsmpOperator]:
+        """Remove players as operators and return the new operator list."""
+        return await self._set(
+            "minecraft:operators/remove",
+            _players(names),
+            _list_of(MsmpOperator.from_result),
+        )
+
+    async def kick_players(
+        self, names: Iterable[str], *, message: str | None = None
+    ) -> list[MsmpPlayer]:
+        """Kick players and return the players that were kicked."""
+        details = {} if message is None else {"message": {"literal": message}}
+        return await self._set(
+            "minecraft:players/kick",
+            [{"player": player, **details} for player in _players(names)],
+            _list_of(MsmpPlayer.from_result),
+        )
+
+    async def save(self, *, flush: bool = False) -> bool:
+        """Save the world and return whether the server is saving."""
+        return await self._set("minecraft:server/save", flush, _as_bool)
+
+    async def stop(self) -> bool:
+        """Stop the server and return whether it is stopping."""
+        return await self._get("minecraft:server/stop", _as_bool)
+
+    async def send_system_message(
+        self,
+        message: str,
+        *,
+        overlay: bool = False,
+        player_names: Iterable[str] | None = None,
+    ) -> bool:
+        """Send a message to players, or to everyone if no players are given.
+
+        An overlay message is shown above the hotbar instead of in the chat.
+        """
+        system_message: dict[str, Any] = {
+            "message": {"literal": message},
+            "overlay": overlay,
+        }
+        if player_names is not None:
+            system_message["receivingPlayers"] = _players(player_names)
+        return await self._set(
+            "minecraft:server/system_message", system_message, _as_bool
+        )
+
+    async def update_game_rule(self, key: str, value: bool | int) -> MsmpGameRule:
+        """Set a game rule and return it as the server now has it."""
+        return await self._set(
+            "minecraft:gamerules/update",
+            {"key": key, "value": value},
+            MsmpGameRule.from_result,
+        )
 
     async def get_all(self) -> MsmpClientResponse:
         """Return all available endpoints, calling them concurrently.

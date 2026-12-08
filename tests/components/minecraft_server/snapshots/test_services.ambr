@@ -1,0 +1,102 @@
+# serializer version: 1
+# name: test_list_action[add_operator]
+  dict({
+    'operators': list([
+      dict({
+        'bypasses_player_limit': False,
+        'permission_level': 2,
+        'player': dict({
+          'id': '33333333-3333-3333-3333-333333333333',
+          'name': 'alex',
+        }),
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[allowlist_add]
+  dict({
+    'allowlist': list([
+      dict({
+        'id': '853c80ef-3c37-49fd-aa49-938b674adae6',
+        'name': 'jeb_',
+      }),
+      dict({
+        'id': '33333333-3333-3333-3333-333333333333',
+        'name': 'alex',
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[allowlist_remove]
+  dict({
+    'allowlist': list([
+    ]),
+  })
+# ---
+# name: test_list_action[ban_ip]
+  dict({
+    'ip_bans': list([
+      dict({
+        'expires': None,
+        'ip': '10.0.0.1',
+        'reason': None,
+        'source': 'Server',
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[ban_ip_of_player]
+  dict({
+    'ip_bans': list([
+      dict({
+        'expires': None,
+        'ip': '10.0.0.1',
+        'reason': None,
+        'source': 'Server',
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[ban_player]
+  dict({
+    'bans': list([
+      dict({
+        'expires': None,
+        'player': dict({
+          'id': '33333333-3333-3333-3333-333333333333',
+          'name': 'alex',
+        }),
+        'reason': None,
+        'source': 'Server',
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[kick_player]
+  dict({
+    'kicked': list([
+      dict({
+        'id': '853c80ef-3c37-49fd-aa49-938b674adae6',
+        'name': 'jeb_',
+      }),
+    ]),
+  })
+# ---
+# name: test_list_action[remove_operator]
+  dict({
+    'operators': list([
+    ]),
+  })
+# ---
+# name: test_list_action[unban_ip]
+  dict({
+    'ip_bans': list([
+    ]),
+  })
+# ---
+# name: test_list_action[unban_player]
+  dict({
+    'bans': list([
+    ]),
+  })
+# ---

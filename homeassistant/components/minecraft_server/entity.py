@@ -1,7 +1,12 @@
 """Base entities for the Minecraft Server integration."""
 
+from collections.abc import Awaitable, Callable
+from dataclasses import replace
+from typing import Any, override
+
 from homeassistant.const import CONF_TYPE
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import MinecraftServerType
@@ -11,6 +16,7 @@ from .coordinator import (
     MinecraftServerCoordinator,
     MinecraftServerManagementCoordinator,
 )
+from .msmp.client import MsmpClient
 
 MANUFACTURER = "Mojang Studios"
 
@@ -59,3 +65,44 @@ class MinecraftServerManagementEntity(
         """Initialize base entity."""
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(config_entry)
+
+
+class MinecraftServerSettingEntity(MinecraftServerManagementEntity):
+    """Base entity for a server setting that can be changed through MSMP.
+
+    The description key is the setting's field in MsmpServerSettings.
+    """
+
+    def __init__(
+        self,
+        coordinator: MinecraftServerManagementCoordinator,
+        description: EntityDescription,
+        config_entry: MinecraftServerConfigEntry,
+    ) -> None:
+        """Initialize the setting entity."""
+        super().__init__(coordinator, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = f"{config_entry.entry_id}-{description.key}"
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return True if the last MSMP poll got this setting."""
+        return super().available and self._setting is not None
+
+    @property
+    def _setting(self) -> Any:
+        """Return the setting from the last MSMP poll, None if it failed."""
+        return getattr(
+            self.coordinator.data.server_settings, self.entity_description.key
+        )
+
+    async def _async_set(self, setter: Callable[[MsmpClient], Awaitable[Any]]) -> None:
+        """Change the setting and show the value the server confirms."""
+        key = self.entity_description.key
+        await self.coordinator.async_execute(
+            setter,
+            lambda data, setting: replace(
+                data, server_settings=replace(data.server_settings, **{key: setting})
+            ),
+        )

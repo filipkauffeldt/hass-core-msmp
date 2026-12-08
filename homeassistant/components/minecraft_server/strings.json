@@ -51,6 +51,118 @@
   },
   "entity": {
     "binary_sensor": {
+      "management_status": {
+        "name": "Management connection"
+      },
+      "status": {
+        "name": "Status"
+      }
+    },
+    "button": {
+      "save": {
+        "name": "Save world"
+      },
+      "stop": {
+        "name": "Stop server"
+      }
+    },
+    "number": {
+      "entity_broadcast_range": {
+        "name": "Entity broadcast range"
+      },
+      "max_players": {
+        "name": "Maximum players"
+      },
+      "operator_user_permission_level": {
+        "name": "Operator user permission level"
+      },
+      "pause_when_empty_seconds": {
+        "name": "Pause when empty"
+      },
+      "player_idle_timeout": {
+        "name": "Player idle timeout"
+      },
+      "simulation_distance": {
+        "name": "Simulation distance"
+      },
+      "spawn_protection_radius": {
+        "name": "Spawn protection radius"
+      },
+      "status_heartbeat_interval": {
+        "name": "Status heartbeat interval"
+      },
+      "view_distance": {
+        "name": "Viewing distance"
+      }
+    },
+    "select": {
+      "difficulty": {
+        "name": "Difficulty",
+        "state": {
+          "easy": "Easy",
+          "hard": "Hard",
+          "normal": "Normal",
+          "peaceful": "Peaceful"
+        }
+      },
+      "game_mode": {
+        "name": "Game mode",
+        "state": {
+          "adventure": "Adventure",
+          "creative": "Creative",
+          "spectator": "Spectator",
+          "survival": "Survival"
+        }
+      }
+    },
+    "sensor": {
+      "allowlist": {
+        "name": "Allowlist"
+      },
+      "bans": {
+        "name": "Bans"
+      },
+      "edition": {
+        "name": "Edition"
+      },
+      "game_mode": {
+        "name": "Game mode"
+      },
+      "game_rules": {
+        "name": "Game rules"
+      },
+      "ip_bans": {
+        "name": "IP bans"
+      },
+      "latency": {
+        "name": "Latency"
+      },
+      "map_name": {
+        "name": "Map name"
+      },
+      "motd": {
+        "name": "World message"
+      },
+      "operators": {
+        "name": "Operators"
+      },
+      "players": {
+        "name": "Connected players"
+      },
+      "players_max": {
+        "name": "Players max"
+      },
+      "players_online": {
+        "name": "Players online"
+      },
+      "protocol_version": {
+        "name": "Protocol version"
+      },
+      "version": {
+        "name": "Version"
+      }
+    },
+    "switch": {
       "accept_transfers": {
         "name": "Accepts transfers"
       },
@@ -69,12 +181,6 @@
       "hide_online_players": {
         "name": "Hide online players"
       },
-      "management_status": {
-        "name": "Management connection"
-      },
-      "status": {
-        "name": "Status"
-      },
       "status_replies": {
         "name": "Status replies"
       },
@@ -82,97 +188,224 @@
         "name": "Use allowlist"
       }
     },
-    "sensor": {
-      "allowlist": {
-        "name": "Allowlist"
-      },
-      "bans": {
-        "name": "Bans"
-      },
-      "difficulty": {
-        "name": "Difficulty",
-        "state": {
-          "easy": "Easy",
-          "hard": "Hard",
-          "normal": "Normal",
-          "peaceful": "Peaceful"
+    "text": {
+      "motd": {
+        "name": "Message of the day"
+      }
+    }
+  },
+  "exceptions": {
+    "management_auth_failed": {
+      "message": "The management server rejected the secret. Reauthenticate the integration to fix this."
+    },
+    "management_connection_failed": {
+      "message": "Failed to reach the management server: {error}"
+    },
+    "management_not_configured": {
+      "message": "{title} has no management connection. Add one to use this action."
+    },
+    "management_request_failed": {
+      "message": "The management server rejected the request: {error}"
+    }
+  },
+  "services": {
+    "add_operator": {
+      "description": "Makes players operators of a Minecraft server.",
+      "fields": {
+        "bypasses_player_limit": {
+          "description": "Whether the operators can join when the server is full.",
+          "name": "Bypass player limit"
+        },
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "permission_level": {
+          "description": "The operator permission level, from 1 to 4. Defaults to the server setting.",
+          "name": "Permission level"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
         }
       },
-      "edition": {
-        "name": "Edition"
+      "name": "Add operator"
+    },
+    "allowlist_add": {
+      "description": "Adds players to the allowlist of a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
       },
-      "entity_broadcast_range": {
-        "name": "Entity broadcast range"
+      "name": "Add to allowlist"
+    },
+    "allowlist_remove": {
+      "description": "Removes players from the allowlist of a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
       },
-      "game_mode": {
-        "name": "Game mode"
+      "name": "Remove from allowlist"
+    },
+    "ban_ip": {
+      "description": "Bans IP addresses from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "expires": {
+          "description": "When the ban ends. Leave empty for a permanent ban.",
+          "name": "Expires"
+        },
+        "ips": {
+          "description": "The IP addresses to ban.",
+          "name": "IP addresses"
+        },
+        "players": {
+          "description": "Ban the IP addresses these connected players use.",
+          "name": "Players"
+        },
+        "reason": {
+          "description": "Why the ban was made. Shown to the banned player.",
+          "name": "Reason"
+        }
       },
-      "game_rules": {
-        "name": "Game rules"
+      "name": "Ban IP address"
+    },
+    "ban_player": {
+      "description": "Bans players from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "expires": {
+          "description": "When the ban ends. Leave empty for a permanent ban.",
+          "name": "Expires"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        },
+        "reason": {
+          "description": "Why the ban was made. Shown to the banned player.",
+          "name": "Reason"
+        }
       },
-      "ip_bans": {
-        "name": "IP bans"
+      "name": "Ban player"
+    },
+    "kick_player": {
+      "description": "Disconnects players from a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "message": {
+          "description": "The message shown to the kicked players.",
+          "name": "Message"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
       },
-      "latency": {
-        "name": "Latency"
+      "name": "Kick player"
+    },
+    "remove_operator": {
+      "description": "Removes operator rights from players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
       },
-      "map_name": {
-        "name": "Map name"
+      "name": "Remove operator"
+    },
+    "send_message": {
+      "description": "Sends a system message to the players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "message": {
+          "description": "The message to send.",
+          "name": "Message"
+        },
+        "overlay": {
+          "description": "Show the message above the hotbar instead of in the chat.",
+          "name": "Overlay"
+        },
+        "players": {
+          "description": "The players who receive the message. Leave empty to send it to everyone.",
+          "name": "Players"
+        }
       },
-      "max_players": {
-        "name": "Maximum players"
+      "name": "Send message"
+    },
+    "set_game_rule": {
+      "description": "Changes a game rule on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "key": {
+          "description": "The key of the game rule.",
+          "name": "Game rule"
+        },
+        "value": {
+          "description": "The new value: true, false or a whole number.",
+          "name": "Value"
+        }
       },
-      "motd": {
-        "name": "World message"
+      "name": "Set game rule"
+    },
+    "unban_ip": {
+      "description": "Lifts the ban of IP addresses on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "ips": {
+          "description": "The IP addresses to unban.",
+          "name": "IP addresses"
+        }
       },
-      "msmp_game_mode": {
-        "name": "MSMP Game mode"
+      "name": "Unban IP address"
+    },
+    "unban_player": {
+      "description": "Lifts the ban of players on a Minecraft server.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The Minecraft server to run the action on.",
+          "name": "Server"
+        },
+        "players": {
+          "description": "The names of the players.",
+          "name": "Players"
+        }
       },
-      "msmp_motd": {
-        "name": "MSMP World message"
-      },
-      "msmp_protocol_version": {
-        "name": "MSMP Protocol version"
-      },
-      "operator_user_permission_level": {
-        "name": "Operator user permission level"
-      },
-      "operators": {
-        "name": "Operators"
-      },
-      "pause_when_empty_seconds": {
-        "name": "Pause when empty"
-      },
-      "player_idle_timeout": {
-        "name": "Player idle timeout"
-      },
-      "players": {
-        "name": "Connected players"
-      },
-      "players_max": {
-        "name": "Players max"
-      },
-      "players_online": {
-        "name": "Players online"
-      },
-      "protocol_version": {
-        "name": "Protocol version"
-      },
-      "simulation_distance": {
-        "name": "Simulation distance"
-      },
-      "spawn_protection_radius": {
-        "name": "Spawn protection radius"
-      },
-      "status_heartbeat_interval": {
-        "name": "Status heartbeat interval"
-      },
-      "version": {
-        "name": "Version"
-      },
-      "view_distance": {
-        "name": "Viewing distance"
-      }
+      "name": "Unban player"
     }
   }
 }

@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from yarl import URL
 
@@ -16,7 +17,14 @@ from homeassistant.components.minecraft_server.msmp.exceptions import (
     MsmpConnectionError,
     MsmpRequestError,
 )
-from homeassistant.components.minecraft_server.msmp.ws_connection import WsConnection
+from homeassistant.components.minecraft_server.msmp.ws_connection import (
+    DEFAULT_CONNECTION_TIMEOUT,
+    DEFAULT_REQUEST_TIMEOUT,
+    WsConnection,
+)
+from homeassistant.core import HomeAssistant
+
+from tests.common import async_fire_time_changed
 
 HOST = "localhost"
 PORT = 25585
@@ -226,18 +234,26 @@ async def test_connect_failure_does_not_leak_secret(
     assert SECRET not in str(exc_info.value)
 
 
-async def test_connect_timeout(session: MagicMock) -> None:
+async def test_connect_timeout(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, session: MagicMock
+) -> None:
     """Test a hanging handshake is cut off by the connect timeout."""
+    handshake_started = asyncio.Event()
 
     async def _hang(*args: object, **kwargs: object) -> None:
-        await asyncio.sleep(10)
+        handshake_started.set()
+        await asyncio.Event().wait()
 
     session.ws_connect.side_effect = _hang
-    ws_connection = WsConnection(session, HOST, PORT, SECRET, connection_timeout=0.01)
+    ws_connection = WsConnection(session, HOST, PORT, SECRET)
+    connect = asyncio.create_task(ws_connection.connect())
+    await handshake_started.wait()
+
+    freezer.tick(DEFAULT_CONNECTION_TIMEOUT)
+    async_fire_time_changed(hass)
 
     with pytest.raises(MsmpConnectionError):
-        await ws_connection.connect()
-
+        await connect
     assert not ws_connection.connected
 
 
@@ -476,13 +492,22 @@ async def test_ws_request_raises_error_on_error_response(
     assert "Invalid parameters" in str(exc_info.value)
 
 
-async def test_ws_request_timeout(ws_connection: WsConnection) -> None:
-    """Test that when the response is an error, an error is raised."""
+async def test_ws_request_timeout(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ws: FakeWs,
+    ws_connection: WsConnection,
+) -> None:
+    """Test a request the server never answers fails when its timeout passes."""
     await ws_connection.connect()
-    ws_connection._request_timeout = 0.1
+    call = asyncio.create_task(ws_connection.call("minecraft:allowlist"))
+    await ws.outgoing.get()
+
+    freezer.tick(DEFAULT_REQUEST_TIMEOUT)
+    async_fire_time_changed(hass)
 
     with pytest.raises(MsmpConnectionError) as exc_info:
-        await ws_connection.call("minecraft:allowlist")
+        await call
 
     assert "(ID: 1) to minecraft:allowlist failed" in str(exc_info.value)
 
@@ -701,35 +726,28 @@ async def test_unmatched_message_does_not_stop_listener(
     assert await asyncio.wait_for(call_task, timeout=1) == ["Player1"]
 
 
-@pytest.fixture
-async def fast_timeout_connection(
-    session: MagicMock,
-) -> AsyncGenerator[WsConnection]:
-    """Return a connected WsConnection whose requests time out quickly."""
-    connection = WsConnection(session, HOST, PORT, SECRET, request_timeout=0.05)
-    await connection.connect()
-
-    yield connection
-
-    await connection.close()
-
-
 async def test_late_reply_after_timeout_is_ignored(
-    ws: FakeWs, fast_timeout_connection: WsConnection
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ws: FakeWs,
+    ws_connection: WsConnection,
 ) -> None:
     """Test that a reply arriving after its call timed out does not break later calls."""
-    with pytest.raises(MsmpConnectionError, match=r"Request \(ID: 1\)"):
-        await fast_timeout_connection.call("minecraft:allowlist")
+    await ws_connection.connect()
+    timed_out_call = asyncio.create_task(ws_connection.call("minecraft:allowlist"))
     timed_out_request = await ws.outgoing.get()
-    assert timed_out_request["id"] == 1
+    freezer.tick(DEFAULT_REQUEST_TIMEOUT)
+    async_fire_time_changed(hass)
+    with pytest.raises(MsmpConnectionError, match=r"Request \(ID: 1\)"):
+        await timed_out_call
 
-    await ws.send_from_server(1, ["Player1"])
-    call_task = asyncio.create_task(fast_timeout_connection.call("minecraft:ban"))
+    await ws.send_from_server(timed_out_request["id"], ["Player1"])
+    call_task = asyncio.create_task(ws_connection.call("minecraft:ban"))
     request = await ws.outgoing.get()
     await ws.send_from_server(request["id"], ["Herobrine"])
 
-    assert await asyncio.wait_for(call_task, timeout=1) == ["Herobrine"]
-    assert fast_timeout_connection.pending_requests_count == 0
+    assert await call_task == ["Herobrine"]
+    assert ws_connection.pending_requests_count == 0
 
 
 async def test_close_logs_no_error(

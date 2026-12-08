@@ -10,7 +10,12 @@ import dns.rdatatype
 
 from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_PORT, CONF_TYPE, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.typing import ConfigType
 
 from .api import MinecraftServer, MinecraftServerAddressError, MinecraftServerType
 from .const import CONF_MANAGEMENT_HOST, DOMAIN, KEY_LATENCY, KEY_MOTD
@@ -20,8 +25,19 @@ from .coordinator import (
     MinecraftServerManagementCoordinator,
     MinecraftServerRuntimeData,
 )
+from .services import async_setup_services
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.TEXT,
+]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +52,12 @@ def prevent_dnspython_blocking_operations() -> None:
 
     # Blocking open: https://github.com/rthalley/dnspython/issues/1200
     dns.asyncresolver.get_default_resolver()
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the Minecraft Server actions."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(

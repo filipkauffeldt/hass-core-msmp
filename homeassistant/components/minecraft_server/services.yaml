@@ -1,0 +1,110 @@
+allowlist_add: &players_action
+  fields:
+    config_entry_id: &config_entry_id
+      required: true
+      selector:
+        config_entry:
+          integration: minecraft_server
+    players: &players
+      required: true
+      example: "jeb_"
+      selector:
+        text:
+          multiple: true
+
+allowlist_remove: *players_action
+
+ban_player:
+  fields:
+    config_entry_id: *config_entry_id
+    players: *players
+    reason: &reason
+      selector:
+        text:
+    expires: &expires
+      selector:
+        datetime:
+
+unban_player: *players_action
+
+ban_ip:
+  fields:
+    config_entry_id: *config_entry_id
+    ips: &ips
+      example: "192.168.0.1"
+      selector:
+        text:
+          multiple: true
+    players:
+      example: "jeb_"
+      selector:
+        text:
+          multiple: true
+    reason: *reason
+    expires: *expires
+
+unban_ip:
+  fields:
+    config_entry_id: *config_entry_id
+    ips:
+      required: true
+      example: "192.168.0.1"
+      selector:
+        text:
+          multiple: true
+
+add_operator:
+  fields:
+    config_entry_id: *config_entry_id
+    players: *players
+    permission_level:
+      selector:
+        number:
+          min: 1
+          max: 4
+          mode: box
+    bypasses_player_limit:
+      selector:
+        boolean:
+
+remove_operator: *players_action
+
+kick_player:
+  fields:
+    config_entry_id: *config_entry_id
+    players: *players
+    message:
+      selector:
+        text:
+
+send_message:
+  fields:
+    config_entry_id: *config_entry_id
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    overlay:
+      default: false
+      selector:
+        boolean:
+    players:
+      example: "jeb_"
+      selector:
+        text:
+          multiple: true
+
+set_game_rule:
+  fields:
+    config_entry_id: *config_entry_id
+    key:
+      required: true
+      example: "minecraft:advance_time"
+      selector:
+        text:
+    value:
+      required: true
+      example: "true"
+      selector:
+        text:

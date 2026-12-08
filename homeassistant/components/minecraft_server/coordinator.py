@@ -1,9 +1,11 @@
 """The Minecraft Server integration."""
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, override
+from typing import override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_TYPE
@@ -28,6 +30,7 @@ from .const import (
     CONF_MANAGEMENT_PORT,
     CONF_MANAGEMENT_SECRET,
     CONF_MANAGEMENT_TLS,
+    DOMAIN,
 )
 from .msmp.client import MsmpClient
 from .msmp.exceptions import (
@@ -126,6 +129,7 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
             self.config_entry.data[CONF_MANAGEMENT_SECRET],
             tls=self.config_entry.data[CONF_MANAGEMENT_TLS],
         )
+        self._connect_lock = asyncio.Lock()
 
     @override
     async def _async_update_data(self) -> MsmpClientResponse:
@@ -148,31 +152,62 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
             except MsmpConnectionError:
                 # A socket that times out can still look open
                 await self.client.close()
-        await self.client.connect()
+        await self._async_ensure_connected()
         return await self.client.get_all()
 
-    async def async_call(
-        self, method: str, params: dict[str, Any] | list[Any] | None = None
-    ) -> Any:
-        """Call an MSMP method for an action and refresh on success.
+    async def _async_ensure_connected(self) -> None:
+        """Open the socket unless it is open, without racing another caller."""
+        async with self._connect_lock:
+            if not self.client.connected:
+                await self.client.connect()
 
-        Auth failures start a reauth flow, a lost socket is closed, and
-        remaining errors surface as HomeAssistantError for the user.
+    async def async_execute[T](
+        self,
+        action: Callable[[MsmpClient], Awaitable[T]],
+        patch: Callable[[MsmpClientResponse, T], MsmpClientResponse] | None = None,
+    ) -> T:
+        """Run a write action and apply its result to the coordinator data.
+
+        Unlike a poll, a failed write is not retried, since the server may have
+        applied it before the socket failed.
         """
         try:
-            result = await self.client.call(method, params)
+            await self._async_ensure_connected()
+            result = await action(self.client)
         except MsmpAuthError as error:
-            raise ConfigEntryAuthFailed from error
+            # Raising ConfigEntryAuthFailed outside a refresh does not start reauth
+            self.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="management_auth_failed"
+            ) from error
         except MsmpConnectionError as error:
             await self.client.close()
             raise HomeAssistantError(
-                f"Management connection failed: {error}"
+                translation_domain=DOMAIN,
+                translation_key="management_connection_failed",
+                translation_placeholders={"error": str(error)},
             ) from error
         except MsmpRequestError as error:
-            raise HomeAssistantError(f"Management request failed: {error}") from error
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="management_request_failed",
+                translation_placeholders={"error": str(error)},
+            ) from error
 
-        await self.async_request_refresh()
+        if patch is not None:
+            await self._async_apply(patch, result)
         return result
+
+    async def _async_apply[T](
+        self,
+        patch: Callable[[MsmpClientResponse, T], MsmpClientResponse],
+        result: T,
+    ) -> None:
+        """Patch the data with a write result, or poll if the data is stale."""
+        if self.data is None or not self.last_update_success:
+            await self.async_request_refresh()
+            return
+        self.async_set_updated_data(patch(self.data, result))
 
     @override
     async def async_shutdown(self) -> None:
