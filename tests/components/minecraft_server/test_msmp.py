@@ -251,11 +251,19 @@ async def test_no_msmp_configured(
 
 @pytest.mark.usefixtures("mock_java_server")
 @pytest.mark.parametrize(
-    ("error", "expected_log"),
+    ("error", "expected_log", "translation_key"),
     [
-        pytest.param(MsmpAuthError, "Authentication failed", id="secret_rejected"),
         pytest.param(
-            MsmpConnectionError, "Management connection failed", id="unreachable"
+            MsmpAuthError,
+            "Authentication failed",
+            "management_auth_failed",
+            id="secret_rejected",
+        ),
+        pytest.param(
+            MsmpConnectionError,
+            "Failed to reach the management server",
+            "management_connection_failed",
+            id="unreachable",
         ),
     ],
 )
@@ -266,6 +274,7 @@ async def test_msmp_unavailable_at_setup(
     caplog: pytest.LogCaptureFixture,
     error: type[Exception],
     expected_log: str,
+    translation_key: str,
 ) -> None:
     """A failing MSMP connection at setup still loads the mcstatus side.
 
@@ -280,6 +289,8 @@ async def test_msmp_unavailable_at_setup(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert expected_log in caplog.text
+    management = msmp_mock_config_entry.runtime_data.management
+    assert management.last_exception.translation_key == translation_key
 
 
 async def test_no_msmp_for_bedrock(
@@ -442,6 +453,8 @@ async def test_msmp_update_failure(
     assert hass.states.get(GAME_MODE_ENTITY).state == STATE_UNAVAILABLE
     assert hass.states.get(MANAGEMENT_CONNECTION_ENTITY).state == STATE_OFF
     assert hass.states.get(LATENCY_ENTITY).state == "5"
+    management = msmp_mock_config_entry.runtime_data.management
+    assert management.last_exception.translation_key == "management_request_failed"
 
 
 @pytest.mark.usefixtures("mock_java_server")
