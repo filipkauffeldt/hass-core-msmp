@@ -195,6 +195,9 @@
     }
   },
   "exceptions": {
+    "initialization_failed": {
+      "message": "Failed to initialize the Minecraft server at {address}: {error}"
+    },
     "management_auth_failed": {
       "message": "The management server rejected the secret. Reauthenticate the integration to fix this."
     },
@@ -206,6 +209,9 @@
     },
     "management_request_failed": {
       "message": "The management server rejected the request: {error}"
+    },
+    "update_failed": {
+      "message": "Failed to get data from the Minecraft server: {error}"
     }
   },
   "services": {

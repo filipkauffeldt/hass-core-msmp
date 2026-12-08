@@ -91,7 +91,14 @@ class MinecraftServerCoordinator(DataUpdateCoordinator[MinecraftServerData]):
         try:
             await self._api.async_initialize()
         except MinecraftServerAddressError as error:
-            raise ConfigEntryNotReady(f"Initialization failed: {error}") from error
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN,
+                translation_key="initialization_failed",
+                translation_placeholders={
+                    "address": self.config_entry.data[CONF_ADDRESS],
+                    "error": str(error),
+                },
+            ) from error
 
     @override
     async def _async_update_data(self) -> MinecraftServerData:
@@ -99,7 +106,11 @@ class MinecraftServerCoordinator(DataUpdateCoordinator[MinecraftServerData]):
         try:
             return await self._api.async_get_data()
         except MinecraftServerDataError as error:
-            raise UpdateFailed(error) from error
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(error)},
+            ) from error
 
 
 class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientResponse]):
@@ -137,12 +148,22 @@ class MinecraftServerManagementCoordinator(DataUpdateCoordinator[MsmpClientRespo
         try:
             return await self._async_get_all()
         except MsmpAuthError as error:
-            raise ConfigEntryAuthFailed from error
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="management_auth_failed"
+            ) from error
         except MsmpConnectionError as error:
             await self.client.close()
-            raise UpdateFailed(f"Management connection failed: {error}") from error
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="management_connection_failed",
+                translation_placeholders={"error": str(error)},
+            ) from error
         except MsmpError as error:
-            raise UpdateFailed(f"Management request failed: {error}") from error
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="management_request_failed",
+                translation_placeholders={"error": str(error)},
+            ) from error
 
     async def _async_get_all(self) -> MsmpClientResponse:
         """Fetch over the open socket, or over a new one if that socket fails."""
